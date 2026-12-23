@@ -34,7 +34,7 @@ Lector works best on English essays and articles in ordinary HTML. The toolbar i
 
 The extension uses Manifest V3 and plain JavaScript. No build step is required. The content scripts find the article, track word ranges and draw the highlights. A service worker coordinates one active narrator. An offscreen document queues audio from a local Kokoro worker and sends timing events back to the page.
 
-Run `python3 scripts/package.py` to build the ZIP. With Node.js installed, run `npm install --no-save --package-lock=false playwright`, `npx playwright install chromium` and `node tests/scroll.cjs` to check scrolling on an article and in a nested pane. See [the source notes](SOURCES.md) for model preparation and third-party build instructions.
+Run `python3 scripts/package.py` to build the ZIP. With Node.js installed, run `npm install --no-save --package-lock=false playwright`, `npx playwright install chromium` and `node tests/scroll.cjs` to check scrolling on an article and in a nested pane. Run `node tests/punctuation.cjs` to check punctuation, inline formatting and click targets. See [the source notes](SOURCES.md) for model preparation and third-party build instructions.
 
 ## License
 

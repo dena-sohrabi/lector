@@ -80,7 +80,12 @@ const LectorArticle = (() => {
             const text = raw.slice(start, end);
             const tokens = [];
             for (const w of words.segment(text)) {
-              if (w.isWordLike) tokens.push([w.index, w.index + w.segment.length]);
+              if (!w.isWordLike) continue;
+              // Keep speech offsets and bookmark numbering tied to words.
+              // Extend only their painted and clickable ends, even across inline tags.
+              const endOfWord = w.index + w.segment.length;
+              const trailing = text.slice(endOfWord).match(/^[.,!?;:…。，、！？：；؟،؛۔‽‼⁇⁈⁉"'’”»›\p{Pe}\p{Pf}]+/u);
+              tokens.push([w.index, endOfWord + (trailing?.[0].length || 0)]);
             }
             if (tokens.length) {
               chunks.push({parts, start, text, tokens, before:count});
