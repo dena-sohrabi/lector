@@ -1,0 +1,36 @@
+# Lector
+
+## Install in Dia or Chrome
+
+1. Unzip the download and keep the Lector folder somewhere permanent.
+2. Open `chrome://extensions` in the browser and turn on **Developer mode**.
+3. Choose **Load unpacked** and select the **Lector** folder containing `manifest.json`.
+4. Refresh any article tabs you already had open.
+
+## Listen
+
+Open [How to Do Great Work](https://www.paulgraham.com/greatwork.html) and click **Listen** in the bottom right. The rounded highlights follow the sentence and current word. While the player is open, click any word to start reading from there, even when paused. Links open normally. Dragging to select text leaves playback alone. Scroll ahead and Lector gives you five seconds to find a passage before it follows the voice again.
+
+- The center button pauses and resumes. The side buttons skip by sentence or phrase. Drag the slider to seek by word.
+- Click the speed to cycle from 0.75× to 2×. The time remaining is an estimate based on word count.
+- Use the sliders button to choose your narrator, turn following off, or change highlight colors. Pick one of six presets or set separate colors for **Sentence** and **Current word**. **Reset** brings back lilac. The player matches your colors as you choose them. The tints blend with the page for readability.
+- The × button stops playback and collapses the reader. It keeps your place on the page but releases prepared audio.
+- The toolbar icon hides the reader or opens it manually if an article was missed.
+
+## Returning to an article
+
+Lector automatically saves the current highlighted word while listening, including when you skip or drag the slider. Close the tab whenever you like. On the same article in this browser profile, click **Resume** to continue. Only then will Lector follow the text and prepare fresh audio. Use **Start over** in reading settings to return to the beginning. Finishing the article clears its bookmark automatically.
+
+Bookmarks match the page address, ignoring ordinary section links and common tracking parameters. Lector looks for the same passage if the text moves. If that passage has been rewritten or removed, playback starts at the beginning. Private windows do not save or retrieve bookmarks.
+
+## Voices and playback
+
+Heart is the default. Bella, Michael, Emma and George are also included. All five are English AI voices from Kokoro and run on your device. There is no separate download, account or API key. Word timing is estimated by the model and can vary around numbers and unusual words.
+
+Lector prepares a few sentences before starting. It then generates about one minute ahead while you listen, and up to about two minutes ahead when you pause, with a limit of 40 upcoming passages. Prepared audio stays available during a pause even if the speech model goes idle. Switching voices, starting another article, leaving the page or closing the player can release that audio. Jumping beyond the prepared section, high speeds and a busy computer may require some additional preparation.
+
+## Privacy and coverage
+
+Lector runs on HTTP and HTTPS pages to find articles and display the button. A background document runs the speech model. Lector keeps a temporary queue of audio clips and saves your speed, narrator, follow and highlight preferences locally. For unfinished articles it keeps a local word position, word count and fingerprints of the page address and passage. It does not store raw URLs, titles or article text in bookmarks. It sends no text or audio to a server.
+
+Best suited to ordinary HTML articles. Some feeds, embedded readers, complex web apps and pages with changing text may be missed or include extra text. It cannot read images, the browser's built-in PDF viewer or protected browser pages.

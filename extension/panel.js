@@ -1,0 +1,125 @@
+function createLectorPanel() {
+  const host = document.createElement('lector-player');
+  host.style.cssText = 'all:initial!important;position:fixed!important;z-index:2147483647!important;right:clamp(12px,2vw,28px)!important;bottom:clamp(14px,3vh,28px)!important;direction:ltr!important;color-scheme:light!important;';
+  const shadow = host.attachShadow({mode:'closed'});
+  const icon = path => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
+  const play = icon('<path fill="currentColor" d="M7.5 4.8Q6 4 6 6v12q0 2 1.5 1.2L19 12.9q1.6-.9 0-1.8Z"/>');
+  const pause = icon('<path stroke-width="4.3" d="M8 5.6v12.8M16 5.6v12.8"/>');
+  const previous = icon('<path d="M5 5v14"/><path fill="currentColor" d="M18 5.8q0-1.2-1.1-.6L7.8 11q-1.5 1 0 2l9.1 5.8q1.1.6 1.1-.6Z"/>');
+  const wave = '<span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
+  const button = (id, label, content) => '<button type="button" id="'+id+'" aria-label="'+label+'" title="'+label+'">'+content+'</button>';
+  // Static template only. Site text and voice names are assigned via textContent.
+  shadow.innerHTML = `
+    <div id="shell" lang="en" role="region" aria-label="Lector article reader">
+      ${button('listen','Listen to this article', play + '<span id="label">Listen</span>' + wave)}
+      <div id="card" hidden>
+        <div class="top">${wave}<strong id="title"></strong>
+          ${button('close','Stop and collapse',icon('<path d="M6 6l12 12M6 18L18 6"/>'))}
+        </div>
+        <div id="options" hidden>
+          <label for="voice">Reading voice</label>
+          <select id="voice"></select>
+          <label class="row">Follow as I listen<input id="follow" type="checkbox" checked></label>
+          <div class="row heading">Highlight colors<button type="button" id="resetColors">Reset</button></div>
+          <div id="palette" role="group" aria-label="Highlight presets"></div>
+          <div class="row pickers">
+            <label><input id="sentenceColor" type="color" aria-label="Sentence highlight color">Sentence</label>
+            <label><input id="wordColor" type="color" aria-label="Current word highlight color">Current word</label>
+          </div>
+          <button type="button" id="restart">Start over</button>
+          <div class="hint">Click a word in the article to play from there.</div>
+        </div>
+        <div id="message" role="status" hidden></div>
+        <input id="seek" type="range" min="0" max="100" step="1" value="0" aria-label="Reading position">
+        <div class="row times"><span id="progress">0%</span><span id="remaining"></span></div>
+        <div class="row controls">
+          ${button('speed','Change reading speed','1×')}
+          <div class="row center">
+            ${button('prev','Previous sentence',previous)}
+            ${button('toggle','Play',play)}
+            ${button('next','Next sentence',previous)}
+          </div>
+          ${button('settings','Reading settings',icon('<path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>'))}
+        </div>
+      </div>
+    </div>`;
+  const style = new CSSStyleSheet();
+  style.replaceSync(`
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    #shell{font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:normal;color:#252232;text-align:left;--accent:#7242d5}
+    svg{width:20px;height:20px;flex-shrink:0}
+    button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:none;padding:0;border:none;border-radius:50%;font:inherit;color:inherit;width:34px;height:34px;transition:background .16s,transform .16s}
+    button:hover{background:var(--active)}
+    button:active{transform:scale(.94)}
+    :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+    #listen,#card{box-shadow:0 6px 24px #19112c21,0 1px 5px #19112c15}
+    #listen,#toggle{background:var(--deep);color:white}
+    #listen:hover,#toggle:hover{background:var(--hover)}
+    #listen{width:auto;height:44px;padding:0 17px 0 13px;border-radius:26px;gap:7px;font-size:14px;font-weight:600;letter-spacing:-.15px}
+    #listen svg{width:17px}
+    .wave{display:inline-flex;align-items:center;gap:2px;height:22px;color:var(--accent)}
+    #listen .wave{margin-left:5px;color:var(--wave)}
+    .wave i{width:2.5px;height:6px;border-radius:3px;background:currentColor}
+    .wave i:nth-child(2){height:13px;animation-delay:-.25s}
+    .wave i:nth-child(3){height:19px;animation-delay:-.6s}
+    .wave i:nth-child(4){height:11px;animation-delay:-.9s}
+    .wave i:nth-child(5){animation-delay:-.4s}
+    @media(prefers-reduced-motion:no-preference){
+      #card:not([hidden]), #listen:not([hidden]){animation:appear .18s cubic-bezier(.2,.8,.25,1);transform-origin:bottom right}
+      #options:not([hidden]){animation:appear .16s ease-out;transform-origin:top right}
+      #toggle svg{animation:pop .15s ease-out}
+      #palette button{transition:transform .15s, box-shadow .15s}
+      @keyframes appear{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
+      @keyframes pop{from{opacity:.55;transform:scale(.8)}to{opacity:1;transform:none}}
+      .playing .wave i{animation-name:pulse;animation-duration:.65s;animation-iteration-count:infinite;animation-direction:alternate}
+      @keyframes pulse{from{transform:scaleY(.5)}to{transform:scaleY(1.13)}}
+    }
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+    #card{background:linear-gradient(165deg,var(--wash),white 65%);border:1px solid var(--track);max-width:calc(100vw - 32px);width:326px;border-radius:22px;padding:14px 18px 17px;max-height:88vh;overflow:auto}
+    .row,.top{display:flex;align-items:center;justify-content:space-between}
+    .top{gap:10px;margin-bottom:5px}
+    strong{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600;letter-spacing:-.2px}
+    #close{width:27px;height:27px;color:#766f84;margin-right:-5px}
+    #close svg{width:17px}
+    #seek{cursor:pointer;appearance:none;background:transparent;height:18px;margin:2px 0 0;width:100%;display:block}
+    #seek::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,var(--accent) var(--pct,0%),var(--track) var(--pct,0%));border-radius:8px}
+    #seek::-webkit-slider-thumb{appearance:none;width:11px;height:11px;margin-top:-3.5px;background:var(--accent);border-radius:50%}
+    .times{font-size:11.5px;font-variant-numeric:tabular-nums;color:#716b7d;margin-top:1px}
+    .controls{margin-top:5px}
+    .center{gap:10px}
+    #next svg{transform:scaleX(-1)}
+    #toggle{width:46px;height:46px}
+    #toggle svg{width:22px;height:22px}
+    #speed,#settings{width:46px;border-radius:12px}
+    #speed{font-size:13px;font-weight:600;background:var(--soft);color:var(--ink);height:29px}
+    #settings{color:var(--ink)}
+    #settings[aria-expanded=true],#speed:hover{background:var(--active);color:var(--ink)}
+    #options{padding:10px 0 12px;border-block:1px solid var(--track);margin:10px 0;font-size:13px}
+    select{display:block;width:100%;background:var(--soft);padding:8px 6px;border:1px solid var(--track);border-radius:8px;font:inherit;color:inherit;margin:5px 0 10px}
+    input[type=checkbox]{appearance:none;display:flex;align-items:center;margin:0;padding:2px;width:32px;height:19px;border-radius:20px;background:#d3d0db;cursor:pointer}
+    input[type=checkbox]:checked{background:var(--accent)}
+    input[type=checkbox]:before{content:"";width:15px;height:15px;border-radius:50%;background:white;box-shadow:0 1px 3px #241d3633}
+    input[type=checkbox]:checked:before{transform:translateX(13px)}
+    .heading{margin-top:13px;font-weight:550}
+    #restart{border-radius:10px;height:30px;width:100%;margin-top:11px;color:var(--ink);background:var(--soft);font-weight:550}
+    #restart:hover{background:var(--active)}
+    #resetColors{height:22px;width:auto;padding:0 6px;border-radius:8px;color:var(--ink);font-size:12px;margin-right:-5px}
+    #palette{display:flex;justify-content:space-between;margin:6px 0 11px;padding:0 2px}
+    #palette button{width:29px;height:29px;background:linear-gradient(135deg,var(--tint) 48%,var(--swatch) 52%);box-shadow:inset 0 0 0 1px #241d360e}
+    #palette button:hover{transform:scale(1.08)}
+    #palette button[aria-pressed=true]{box-shadow:0 0 0 2px white,0 0 0 3.5px var(--ink)}
+    .pickers{gap:7px;flex-wrap:wrap}
+    .pickers label{display:flex;flex:1;align-items:center;gap:7px;background:var(--soft);padding:7px 9px;border-radius:11px;cursor:pointer;font-size:12px;white-space:nowrap}
+    .pickers label:hover{background:var(--active)}
+    input[type=color]{appearance:none;padding:0;border:none;border-radius:50%;background:none;cursor:pointer;width:18px;height:18px;flex-shrink:0}
+    input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+    input[type=color]::-webkit-color-swatch{border:1px solid #241d361f;border-radius:50%}
+    .hint,#message{font-size:12px;color:#716b7d;margin-top:7px;line-height:1.45}
+    #message[data-busy]{color:var(--ink)} #message{color:#803256;margin-bottom:6px}
+  `);
+  shadow.adoptedStyleSheets = [style];
+  const ui = {host, play, pause};
+  for (const el of shadow.querySelectorAll('[id]')) ui[el.id] = el;
+  return ui;
+}

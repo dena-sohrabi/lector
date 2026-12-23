@@ -1,0 +1,18 @@
+Kokoro-82M v1.0 by hexgrad, ONNX export from onnx-community. Apache License 2.0.
+https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/tree/1939ad2a8e416c0acfeecc08a694d14ef25f2231
+reader.onnx is model_quantized.onnx modified to expose token durations as a second output. vocab.mjs contains the tokenizer vocabulary. The five .bin files contain the unmodified English voice embeddings.
+https://huggingface.co/hexgrad/Kokoro-82M
+
+ONNX Runtime Web 1.31.1. Copyright Microsoft Corporation. MIT.
+https://github.com/microsoft/onnxruntime
+See ORT-LICENSE.txt.
+
+espeak-phonemizer 0.1.2, GPL-3.0-only. Adapted for local use by Lector.
+Includes the English language bucket, shared core and WASM module.
+The remote fallback has been removed. See espeak/THIRD_PARTY_NOTICES.md,
+espeak/BUILDING.md and eSpeak-COPYING.txt. Complete wrapper source and scripts:
+https://github.com/bernardoviotti/espeak-phonemizer/tree/4ff1fa8eb45d746f3670d17f75edb2b21d842d32
+eSpeak NG and ucd-tools source:
+https://github.com/espeak-ng/espeak-ng/tree/724808c5a83f9ef95fdd0db886ba7ba537ff224a
+Lector source and installation instructions:
+https://github.com/dena-sohrabi/lector
