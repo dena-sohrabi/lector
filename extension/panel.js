@@ -20,6 +20,7 @@ function createLectorPanel() {
           <label for="voice">Reading voice</label>
           <select id="voice"></select>
           <label class="row">Follow as I listen<input id="follow" type="checkbox" checked></label>
+          <label class="row cache">Save audio for faster resume<input id="quickResume" type="checkbox" checked></label>
           <div class="row heading">Highlight colors<button type="button" id="resetColors">Reset</button></div>
           <div id="palette" role="group" aria-label="Highlight presets"></div>
           <div class="row pickers">
@@ -101,6 +102,7 @@ function createLectorPanel() {
     input[type=checkbox]:checked{background:var(--accent)}
     input[type=checkbox]:before{content:"";width:15px;height:15px;border-radius:50%;background:white;box-shadow:0 1px 3px #241d3633}
     input[type=checkbox]:checked:before{transform:translateX(13px)}
+    .cache{margin-top:9px}
     .heading{margin-top:13px;font-weight:550}
     #restart{border-radius:10px;height:30px;width:100%;margin-top:11px;color:var(--ink);background:var(--soft);font-weight:550}
     #restart:hover{background:var(--active)}

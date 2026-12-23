@@ -22,7 +22,7 @@ Click **Listen** in the bottom corner. Lector prepares a few sentences, then hig
 - **Close a tab and come back.** Click **Resume** to return to the last highlighted word. Finishing the article clears its bookmark. **Start over** resets your place.
 - **Make it yours.** Choose Heart, Bella, Michael, Emma or George. Adjust the speed from 0.75× to 2× and pick a highlight preset or your own colors. The controls match your choice.
 - **Scroll independently.** Manual scrolling temporarily suspends auto-follow. Turn off **Follow as I listen** to keep it off. Lector respects reduced-motion settings.
-- **Pause and continue.** Lector prepares roughly a minute of audio ahead while reading and up to two minutes while paused. Returning after closing a tab prepares fresh audio at the saved word.
+- **Pause and continue.** Lector prepares roughly a minute of audio ahead while reading and up to two minutes while paused. When you return, Lector tries to play the saved clip immediately and prepare more in the background. Turn off **Save audio for faster resume** to clear the local audio cache.
 
 ![Lector with the player collapsed to its reading controls](docs/listen.png)
 

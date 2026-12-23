@@ -1,3 +1,15 @@
+importScripts('clips.js');
+chrome.storage.onChanged.addListener((changes,area)=>{
+  if (area !== 'local') return;
+  if (changes.quickResume?.newValue === false) {
+    chrome.runtime.sendMessage({to:'studio',noCache:true}).catch(()=>{});
+    LectorClips.clear().catch(()=>{});
+  }
+  for (const [key,change] of Object.entries(changes)) {
+    if (key.startsWith('position:') && !change.newValue) LectorClips.clear(key).catch(()=>{});
+  }
+});
+
 chrome.action.onClicked.addListener(tab => {
   chrome.tabs.sendMessage(tab.id, 'toggle-lector').catch(() => {});
 });
@@ -41,7 +53,8 @@ async function narrate(item,msg) {
     await ensureStudio();
     if(active!==item) return;
     const ok=await chrome.runtime.sendMessage({to:'studio',job:item.job,voice:msg.voice,
-      lines:[msg.text,...msg.upcoming],rate:msg.rate,offset:msg.offset,index:msg.index,
+      article:item.port.sender.tab.incognito ? null : msg.article,
+      quick:msg.quick,lines:[msg.text,...msg.upcoming],rate:msg.rate,offset:msg.offset,index:msg.index,
       owner:item.port.sender.documentId,tabId:item.port.sender.tab.id,resume:msg.resume});
     if(!ok) throw Error('Could not start local audio');
   } catch(e) { console.error(e.message); route(item,'error'); }

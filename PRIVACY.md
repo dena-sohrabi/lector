@@ -10,7 +10,9 @@ The reader runs on HTTP and HTTPS pages to detect readable articles and show a s
 
 The browser stores your voice, speed, follow setting and highlight colors in the extension's local storage. For an unfinished article, Lector stores a hash of the normalized page address, a passage fingerprint, word count and position. These identifiers allow Lector to recognize the article later. Bookmarks contain no raw article text, titles or plain page addresses. They are local to the browser profile and are not synced by Lector. Private windows do not read or write bookmarks.
 
-Audio clips are temporary and held in memory. Closing the reader can discard them. Lector uses an offscreen extension page for local speech synthesis, buffering and playback.
+Lector holds the upcoming audio queue in memory. By default, **Save audio for faster resume** also keeps up to 32 recent clips (24 MiB total) in the extension’s private local IndexedDB storage. Anyone who can access that storage may be able to hear the article content. Keys are hashes of the article address and voice/passage combination. Clips more than 24 hours old are ignored and pruned on subsequent writes. Private windows do not use this disk cache.
+
+Turn off **Save audio for faster resume** in the player settings to clear the cache and prevent further disk caching. Your reading position will still be saved. Lector uses an offscreen extension page for local speech synthesis, buffering and playback.
 
 ## Your choices
 

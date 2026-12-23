@@ -19,7 +19,7 @@ Open [How to Do Great Work](https://www.paulgraham.com/greatwork.html) and click
 
 ## Returning to an article
 
-Lector automatically saves the current highlighted word while listening, including when you skip or drag the slider. Close the tab whenever you like. On the same article in this browser profile, click **Resume** to continue. Only then will Lector follow the text and prepare fresh audio. Use **Start over** in reading settings to return to the beginning. Finishing the article clears its bookmark automatically.
+Lector automatically saves the current highlighted word while listening, including when you skip or drag the slider. Close the tab whenever you like. On the same article in this browser profile, click **Resume** to continue. Only then will Lector follow the text and play the saved clip or prepare fresh audio if needed. Use **Start over** in reading settings to return to the beginning. Finishing the article clears its bookmark automatically.
 
 Bookmarks match the page address, ignoring ordinary section links and common tracking parameters. Lector looks for the same passage if the text moves. If that passage has been rewritten or removed, playback starts at the beginning. Private windows do not save or retrieve bookmarks.
 
@@ -31,6 +31,6 @@ Lector prepares a few sentences before starting. It then generates about one min
 
 ## Privacy and coverage
 
-Lector runs on HTTP and HTTPS pages to find articles and display the button. A background document runs the speech model. Lector keeps a temporary queue of audio clips and saves your speed, narrator, follow and highlight preferences locally. For unfinished articles it keeps a local word position, word count and fingerprints of the page address and passage. It does not store raw URLs, titles or article text in bookmarks. It sends no text or audio to a server.
+Lector runs on HTTP and HTTPS pages to find articles and display the button. A background document runs the speech model. Lector keeps a temporary queue in memory and saves your preferences locally. By default, it keeps up to 24 MiB of recent narration locally for quicker resume. Turn off **Save audio for faster resume** to clear that cache. For unfinished articles it keeps a local word position, word count and fingerprints of the page address and passage. It does not store raw URLs, titles or article text in bookmarks. It sends no text or audio to a server.
 
 Best suited to ordinary HTML articles. Some feeds, embedded readers, complex web apps and pages with changing text may be missed or include extra text. It cannot read images, the browser's built-in PDF viewer or protected browser pages.

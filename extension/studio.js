@@ -1,5 +1,5 @@
 // Keep reading ahead while paused, holding only a rolling queue of audio
-// in the offscreen page. No page or remote service receives these clips.
+// in memory. A small optional local cache survives closing the tab.
 let engine, pending, current, audio, timer, watchdog, idle, suspended, owner, voiceId;
 const cache=new Map();
 const keyOf=(voice,text)=>voice+'\n'+text;
@@ -44,7 +44,7 @@ function renderSoon() {
 }
 function render() {
   const job=current || suspended;
-  if (!job) return;
+  if (!job || job.loading) return;
   const {voice,lines,rate}=job;
   const first=cache.get(job.key);
   let ready=0, seconds=0;
@@ -57,7 +57,7 @@ function render() {
   // Start cached jumps immediately. On a cold start, bank several seconds
   // of narration so a long second sentence doesn't cause a playback gap.
   if (current && !audio && first &&
-      (job.warm || ready===lines.length || ready>=4 || (ready>=2 && seconds>=7))) {
+      (job.quick || job.warm || ready===lines.length || ready>=4 || (ready>=2 && seconds>=7))) {
     play(job,first);
   }
   // With playback stopped the synthesizer can build a deeper reserve.
@@ -83,7 +83,10 @@ function render() {
         return;
       }
       cache.set(data.key,{blob:wav(data.audio),duration:data.audio.length/24000,times:data.times,speed:data.speed});
-      trim(current || suspended);
+      const target = current || suspended;
+      if (target?.article && target.lines.some(t=>keyOf(target.voice,t)===data.key))
+        LectorClips.put(target.article,data.key,cache.get(data.key)).catch(()=>{});
+      trim(target);
       render();
     };
   }
@@ -145,8 +148,33 @@ function play(job,{blob,times,speed}) {
   };
   a.play().catch(e=>{if(current===job) fail(e.message)});
 }
+// Fetch the current and upcoming clips concurrently. Bound storage
+// latency and fall back to local synthesis on a cache miss or a storage error.
+async function restore(job) {
+  const load = async line => {
+    const key = keyOf(job.voice,line);
+    if (cache.has(key)) return;
+    const clip = await LectorClips.get(job.article,key).catch(()=>null);
+    if (clip && (current===job || suspended?.job===job.job)) cache.set(key,clip);
+  };
+  await Promise.race([
+    Promise.all(job.lines.slice(0,8).map(load)),
+    new Promise(resolve=>setTimeout(resolve,130))
+  ]);
+  const target = current || suspended;
+  if (target?.job!==job.job) return;
+  target.loading=false;
+  target.warm=cache.has(target.key);
+  render();
+}
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if(msg.to!=='studio') return;
+  if (msg.noCache && !sender.tab) {
+    if (current) current.article=null;
+    if (suspended) suspended.article=null;
+    reply(true);
+    return;
+  }
   if(msg.release || msg.removed!==undefined) {
     const job=current || suspended;
     if(job && (msg.removed===job.tabId || (msg.release && job.owner===sender.documentId))) {
@@ -177,6 +205,9 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   trim(current);
   // Avoid waiting for irrelevant work after a seek or a voice change.
   if(!current.warm && pending && pending!==key) resetEngine();
-  render();
+  if (current.article && !current.warm && current.quick) {
+    current.loading=true;
+    restore(current);
+  } else render();
   reply(true);
 });

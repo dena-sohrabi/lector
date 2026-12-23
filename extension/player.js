@@ -38,7 +38,7 @@
     ['am_michael','Michael · American'],['bf_emma','Emma · British'],['bm_george','George · British']
   ].map(([voiceName,label])=>({voiceName,label}));
   let waiting, timeout;
-  const prefs = {speed:1, follow:true, narrator:'', colors:lectorPalettes[0].slice(1)};
+  const prefs = {speed:1, follow:true, quickResume:true, narrator:'', colors:lectorPalettes[0].slice(1)};
   const stored = chrome.storage.local.get(prefs).then(data => Object.assign(prefs,data));
   function save(key, value) {
     prefs[key] = value;
@@ -59,6 +59,7 @@
     listenLabel();
     ui.speed.textContent = prefs.speed + '×';
     ui.follow.checked = prefs.follow;
+    ui.quickResume.checked = prefs.quickResume;
   }
   function progress(at) {
     if (!article?.count) return;
@@ -106,6 +107,10 @@
       if (article && (!finished || place.saved)) [index,token] = LectorPosition.locate(article,place.saved);
       if (place.saved) finished = false;
       listenLabel();
+    }
+    if (changes.quickResume) {
+      prefs.quickResume = changes.quickResume.newValue !== false;
+      if (ui) ui.quickResume.checked = prefs.quickResume;
     }
     if (changes.colors) applyColors(changes.colors.newValue || lectorPalettes[0].slice(1));
   });
@@ -239,6 +244,7 @@
     try {
       port.postMessage({id:++serial, text:chunk.text, voice:chosen.voiceName, index,
         upcoming:article.chunks.slice(index+1,index+41).map(c=>c.text),
+        article:prefs.quickResume ? place?.key : null, quick:resumePoint || index>0 || token>0,
         offset, rate:prefs.speed, resume:resumePoint});
       resumePoint=false;
     } catch { failed(); }
@@ -364,6 +370,7 @@
       chooseVoice();
       if (playing) start();
     };
+    ui.quickResume.onchange = () => save('quickResume',ui.quickResume.checked);
     ui.follow.onchange = () => {
       save('follow',ui.follow.checked);
       if (prefs.follow && article && !finished) mark();
