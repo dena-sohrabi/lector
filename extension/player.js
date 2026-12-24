@@ -1,5 +1,8 @@
 (() => {
   if (!document.body || !(document instanceof HTMLDocument)) return;
+  const api=globalThis.browser ?? chrome;
+  // Some browsers omit MessageSender.documentId. Distinguish navigations in the same tab.
+  const pageId=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
   const ink=createLectorInk();
   const speeds = [0.75, 1, 1.15, 1.25, 1.5, 1.75, 2];
   let ui, article, port, keepAlive, chosen, resumePoint = false;
@@ -21,8 +24,30 @@
   }
   let holdScrollUntil = 0, followingUntil = 0;
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-  function browsing() {
+  let centerTarget, recenterTimer;
+  function resetCenter() {
+    clearTimeout(recenterTimer);
+    if (centerTarget && performance.now()<centerTarget.until) {
+      const area=centerTarget.area;
+      area.scrollTo({top:area.scrollTop,behavior:'instant'});
+    }
+    centerTarget=null;
+  }
+  function recenter() {
+    if (playing && prefs.follow && prefs.centerLine && article && !document.hidden) {
+      holdScrollUntil=0;
+      mark();
+    }
+  }
+  function browsing(e) {
     if (playing) {
+      if (prefs.follow && prefs.centerLine) {
+        if (e.target===ui.host) return;
+        resetCenter();
+        holdScrollUntil=performance.now()+400;
+        recenterTimer=setTimeout(recenter,420);
+        return;
+      }
       if (performance.now() < followingUntil) window.scrollTo({top:scrollY,behavior:'instant'});
       followingUntil = 0;
       holdScrollUntil = performance.now() + 5000;
@@ -31,18 +56,19 @@
   window.addEventListener('wheel', browsing, {passive:true});
   window.addEventListener('touchmove', browsing, {passive:true});
   window.addEventListener('keydown', e => {
-    if (['PageUp','PageDown','ArrowUp','ArrowDown','Home','End',' '].includes(e.key)) browsing();
+    if (['PageUp','PageDown','ArrowUp','ArrowDown','Home','End',' '].includes(e.key)) browsing(e);
   });
+  window.addEventListener('resize',recenter);
   const readers = [
     ['af_heart','Heart · American'],['af_bella','Bella · American'],
     ['am_michael','Michael · American'],['bf_emma','Emma · British'],['bm_george','George · British']
   ].map(([voiceName,label])=>({voiceName,label}));
   let waiting, timeout;
-  const prefs = {speed:1, follow:true, quickResume:true, narrator:'', colors:lectorPalettes[0].slice(1)};
-  const stored = chrome.storage.local.get(prefs).then(data => Object.assign(prefs,data));
+  const prefs = {speed:1, follow:true, centerLine:false, quickResume:true, preload:true, narrator:'', colors:lectorPalettes[0].slice(1)};
+  const stored = api.storage.local.get(prefs).then(data => Object.assign(prefs,data));
   function save(key, value) {
     prefs[key] = value;
-    chrome.storage.local.set({[key]:value});
+    api.storage.local.set({[key]:value});
   }
   function status(text = '', loading = false) {
     if(loading) ui.message.dataset.busy='true';
@@ -59,7 +85,9 @@
     listenLabel();
     ui.speed.textContent = prefs.speed + '×';
     ui.follow.checked = prefs.follow;
+    ui.centerLine.checked = prefs.centerLine;
     ui.quickResume.checked = prefs.quickResume;
+    ui.preload.checked = prefs.preload;
   }
   function progress(at) {
     if (!article?.count) return;
@@ -100,13 +128,34 @@
       button.setAttribute('aria-pressed',String(sentence===pair[0] && word===pair[1]));
     });
   }
-  chrome.storage.onChanged.addListener((changes,area)=>{
+  api.storage.onChanged.addListener((changes,area)=>{
     if (area !== 'local') return;
     if (place?.key && changes[place.key] && ui?.card.hidden) {
       place.saved = changes[place.key].newValue;
       if (article && (!finished || place.saved)) [index,token] = LectorPosition.locate(article,place.saved);
       if (place.saved) finished = false;
       listenLabel();
+    }
+    if (changes.follow || changes.centerLine) {
+      if (changes.follow) prefs.follow = changes.follow.newValue !== false;
+      if (changes.centerLine) prefs.centerLine = !!changes.centerLine.newValue;
+      if (ui) {
+        ui.follow.checked = prefs.follow;
+        ui.centerLine.checked = prefs.centerLine;
+      }
+      if (!prefs.centerLine || !prefs.follow) resetCenter();
+      else recenter();
+    }
+    if (changes.preload) {
+      prefs.preload = changes.preload.newValue !== false;
+      if (ui) ui.preload.checked = prefs.preload;
+      if (!prefs.preload) cancelPreview();
+      else prepareOpening();
+    }
+    if (changes.narrator && ui?.card.hidden) {
+      prefs.narrator = changes.narrator.newValue;
+      chooseVoice();
+      prepareOpening();
     }
     if (changes.quickResume) {
       prefs.quickResume = changes.quickResume.newValue !== false;
@@ -142,6 +191,39 @@
     ui.host.style.setProperty('top',atTop ? inset : 'auto','important');
     ui.host.style.setProperty('bottom',atTop ? 'auto' : inset,'important');
   }
+  function centerReadingLine(range) {
+    const rect=range.getBoundingClientRect();
+    if (!rect.height) return;
+    // Scroll the pane that owns the line. Measure only its visible part.
+    const page=document.scrollingElement || document.documentElement;
+    let area=page, start=0, end=innerHeight;
+    for (let el=range.startContainer.parentElement; el && el!==page; el=el.parentElement) {
+      if (el.scrollHeight<=el.clientHeight || !/(auto|scroll|overlay)/.test(getComputedStyle(el).overflowY)) continue;
+      const top=el.getBoundingClientRect().top+el.clientTop;
+      if (top>=innerHeight || top+el.clientHeight<=0) continue;
+      area=el;
+      start=Math.max(0,top);
+      end=Math.min(innerHeight,top+el.clientHeight);
+      break;
+    }
+    const delta=(rect.top+rect.bottom-start-end)/2;
+    const top=Math.max(0,Math.min(area.scrollTop+delta,area.scrollHeight-area.clientHeight));
+    const distance=Math.abs(top-area.scrollTop);
+    // Word boundaries can fire several times during a single smooth scroll.
+    // Keep the existing animation when the next word is on the same line.
+    const repeated=centerTarget?.area===area && Math.abs(centerTarget.top-top)<3 &&
+      performance.now()<centerTarget.until;
+    if (distance>2 && !repeated) {
+      const smooth=motion.matches && distance<end-start;
+      centerTarget={area,top,until:performance.now()+(smooth?550:0)};
+      area.scrollTo({top,behavior:smooth?'smooth':'instant'});
+    }
+    if (ui.options.hidden) {
+      const panel=ui.host.getBoundingClientRect();
+      const bottom=rect.bottom-(top-area.scrollTop);
+      dock(rect.right>=panel.left && bottom>=innerHeight-panel.height-32 && bottom-rect.height>panel.height+32);
+    }
+  }
   function mark() {
     const chunk = article.chunks[index];
     const r = article.range(chunk,...chunk.tokens[token]);
@@ -153,7 +235,9 @@
       return false;
     }
     ink.show(article.range(chunk),r,prefs.colors);
-    if (prefs.follow && !document.hidden && performance.now() >= Math.max(holdScrollUntil,followingUntil)) {
+    if (prefs.centerLine && prefs.follow && !document.hidden && performance.now()>=holdScrollUntil) {
+      centerReadingLine(r);
+    } else if (!prefs.centerLine && prefs.follow && !document.hidden && performance.now() >= Math.max(holdScrollUntil,followingUntil)) {
       const b = r.getBoundingClientRect();
       const panel = ui.host.getBoundingClientRect();
       const bottom = b.right > panel.left - 10 ? innerHeight - panel.height - 44 : innerHeight * .82;
@@ -178,17 +262,19 @@
     return true;
   }
   function pause(retain = false) {
+    clearTimeout(recenterTimer);
     resumePoint=retain;
     serial++;
     playing = false;
     clearInterval(keepAlive);
+    keepAlive=null;
     clearTimeout(waiting);
     clearTimeout(timeout);
     if(ui.message.dataset.busy) status();
     if (port) {
       const old = port;
       port = null;
-      try { old.postMessage({stop:true,retain}); old.disconnect(); } catch {}
+      try { old.postMessage({stop:true,retain}); } catch {}
     }
     controls();
   }
@@ -222,17 +308,20 @@
     } else if (['interrupted','cancelled'].includes(event.type)) pause();
     else if (event.type === 'error') failed('Could not play the AI voice. Try another voice in settings.');
   }
+  function connectPlayer() {
+    if (port) return;
+    const link=port=api.runtime.connect({name:'lector'});
+    link.onMessage.addListener(receive);
+    link.onDisconnect.addListener(()=>{
+      if (port!==link) return;
+      port=null;
+      if (playing) failed();
+    });
+  }
   function speak() {
     if (!playing) return;
-    if (!port) {
-      port = chrome.runtime.connect({name:'lector'});
-      const current = port;
-      port.onMessage.addListener(receive);
-      port.onDisconnect.addListener(() => {
-        if (port === current) failed();
-      });
-      keepAlive = setInterval(() => port?.postMessage({keepAlive:true}), 20000);
-    }
+    connectPlayer();
+    keepAlive ??= setInterval(() => port?.postMessage({keepAlive:true}), 20000);
     const chunk = article.chunks[index];
     const offset=token ? chunk.tokens[token][0] : 0;
     if (!mark()) return;
@@ -242,9 +331,9 @@
     timeout=setTimeout(()=>failed('The voice took too long to start. Press play to retry.'),105000);
     waiting=setTimeout(()=>status('Preparing audio with ' + chosen.label.split(' · ')[0] + '…',true),550);
     try {
-      port.postMessage({id:++serial, text:chunk.text, voice:chosen.voiceName, index,
+      port.postMessage({pageId,id:++serial, text:chunk.text, voice:chosen.voiceName, index,
         upcoming:article.chunks.slice(index+1,index+41).map(c=>c.text),
-        article:prefs.quickResume ? place?.key : null, quick:resumePoint || index>0 || token>0,
+        article:prefs.quickResume ? place?.key : null, quick:prefs.preload || resumePoint || index>0 || token>0,
         offset, rate:prefs.speed, resume:resumePoint});
       resumePoint=false;
     } catch { failed(); }
@@ -256,7 +345,8 @@
   function load() {
     if (article?.root.isConnected) return true;
     if (!root?.isConnected) root = LectorArticle.findRoot(true);
-    article = root && LectorArticle.build(root);
+    article = preparedArticle?.root===root ? preparedArticle : root && LectorArticle.build(root);
+    clearPreparedArticle();
     index = token = 0;
     finished = false;
     if (!article?.count) {
@@ -308,9 +398,11 @@
     else if (load()) { controls(); progress(); }
   }
   function release() {
-    try { chrome.runtime.sendMessage({to:'studio',release:true}).catch(()=>{}); } catch {}
+    cancelPreview();
+    try { api.runtime.sendMessage({to:'studio',pageId,release:true}).catch(()=>{}); } catch {}
   }
   function collapse() {
+    resetCenter();
     release();
     pause();
     dock(false);
@@ -321,6 +413,56 @@
     ui.options.hidden = true;
     ui.settings.setAttribute('aria-expanded','false');
     status();
+  }
+  // Index long articles during idle time so Play doesn't have to scan the DOM.
+  // Never reuse stale text ranges after an article edit or a tab change.
+  let preparedArticle, idleIndex;
+  const edits = new MutationObserver(clearPreparedArticle);
+  function clearPreparedArticle() {
+    if (idleIndex) (window.cancelIdleCallback || window.clearTimeout)(idleIndex);
+    idleIndex=preparedArticle=null;
+    edits.disconnect();
+  }
+  function keepIndex(snapshot) {
+    preparedArticle=snapshot;
+    edits.observe(snapshot.root,{subtree:true,childList:true,characterData:true,
+      attributes:true,attributeFilter:['class','style','hidden','aria-hidden','contenteditable']});
+  }
+  // Never call load(), mark(), or remember() for speculative work.
+  let previewSerial=0;
+  function cancelPreview() {
+    previewSerial++;
+    clearPreparedArticle();
+    if (port && !playing) {
+      try { port.disconnect(); } catch {}
+      port=null;
+    }
+    try { api.runtime.sendMessage({to:'opening',pageId,cancel:true}).catch(()=>{}); } catch {}
+  }
+  async function prepareOpening() {
+    const ticket=++previewSerial, panel=ui;
+    clearPreparedArticle();
+    if (!panel || document.hidden || api.extension?.inIncognitoContext) return;
+    try {
+      await Promise.all([stored,ready]);
+      if (ticket!==previewSerial || ui!==panel || !prefs.preload || document.hidden ||
+          !panel.card.hidden || !root?.isConnected || url!==LectorPosition.page()) return;
+      const snapshot=LectorArticle.build(root,place?.saved ? Infinity : 4);
+      if (!snapshot.count) return;
+      const [i,j]=LectorPosition.locate(snapshot,place?.saved);
+      const offset=j ? snapshot.chunks[i].tokens[j][0] : 0;
+      const lines=snapshot.chunks.slice(i,i+4).map(c=>c.text);
+      if (place?.saved || snapshot.chunks.length<4) keepIndex(snapshot);
+      else idleIndex=(window.requestIdleCallback || window.setTimeout)(()=>{
+        idleIndex=null;
+        if (ticket===previewSerial && ui===panel && panel.card.hidden && !document.hidden &&
+            root?.isConnected && url===LectorPosition.page()) keepIndex(LectorArticle.build(root));
+      });
+      // Set up the playback channel ahead of the click, without a keepalive.
+      connectPlayer();
+      await api.runtime.sendMessage({to:'opening',pageId,voice:chosen.voiceName,rate:prefs.speed,offset,
+        article:prefs.quickResume && place?.saved ? place.key : null,lines});
+    } catch { /* An early click or an unavailable worker can always use normal playback. */ }
   }
   function mount() {
     const panel = ui = createLectorPanel();
@@ -334,6 +476,7 @@
     colorControls();
     ui.voice.replaceChildren(...readers.map(v=>new Option(v.label,v.voiceName)));
     stored.then(() => { if (ui) { controls(); chooseVoice(); applyColors(prefs.colors); } });
+    prepareOpening();
     ui.listen.onclick = () => open(true);
     ui.close.onclick = collapse;
     ui.toggle.onclick = () => playing ? pause(true) : start();
@@ -370,11 +513,19 @@
       chooseVoice();
       if (playing) start();
     };
+    ui.preload.onchange = () => save('preload',ui.preload.checked);
     ui.quickResume.onchange = () => save('quickResume',ui.quickResume.checked);
-    ui.follow.onchange = () => {
-      save('follow',ui.follow.checked);
-      if (prefs.follow && article && !finished) mark();
-    };
+    function setFollowing(follow,centerLine) {
+      resetCenter();
+      followingUntil=holdScrollUntil=0;
+      Object.assign(prefs,{follow,centerLine});
+      ui.follow.checked=follow;
+      ui.centerLine.checked=centerLine;
+      api.storage.local.set({follow,centerLine});
+      if (follow && article && !finished) mark();
+    }
+    ui.follow.onchange=()=>setFollowing(ui.follow.checked,ui.follow.checked && prefs.centerLine);
+    ui.centerLine.onchange=()=>setFollowing(ui.centerLine.checked || prefs.follow,ui.centerLine.checked);
     ui.shell.onkeydown = e => {
       if (e.key === 'Escape') {
         if (!ui.options.hidden) ui.settings.click();
@@ -396,7 +547,7 @@
     index = token = 0;
     finished = dragging = false;
   }
-  chrome.runtime.onMessage.addListener(message => {
+  api.runtime.onMessage.addListener(message => {
     if (message !== 'toggle-lector') return;
     if (ui) { dismissed = true; unmount(); }
     else { dismissed = false; root = LectorArticle.findRoot(true); mount(); open(false); }
@@ -419,8 +570,18 @@
     if (!timer) timer = setTimeout(() => { timer = null; detect(); }, 750);
   });
   observer.observe(document.body,{childList:true,subtree:true});
-  window.addEventListener('pagehide', () => { if (ui) { release(); pause(); } });
+  window.addEventListener('pagehide', () => {
+    if (!ui) return;
+    // Disconnect here so the background never sends an acknowledgement to a closed document.
+    const leaving=port;
+    port=null;
+    try { leaving?.disconnect(); } catch {}
+    release();
+    pause();
+  });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && playing && article) mark();
+    if (document.hidden && ui?.card.hidden) cancelPreview();
+    else if (!document.hidden && playing && article) mark();
+    else if (!document.hidden && ui?.card.hidden) prepareOpening();
   });
 })();

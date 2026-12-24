@@ -40,7 +40,8 @@ function createLectorInk() {
     if (passage && !frame) frame = requestAnimationFrame(paint);
   };
   const observer = new ResizeObserver(relayout);
-  const shifts = new PerformanceObserver(relayout);
+  const shifts = globalThis.PerformanceObserver?.supportedEntryTypes?.includes('layout-shift')
+    ? new PerformanceObserver(relayout) : null;
 
   function lines(range,origin) {
     if (!range?.startContainer.isConnected) return [];
@@ -116,7 +117,7 @@ function createLectorInk() {
     if (!passage) {
       window.addEventListener('resize',relayout);
       observer.observe(document.documentElement);
-      shifts.observe({type:'layout-shift'});
+      shifts?.observe({type:'layout-shift'});
     }
     if (passage?.startContainer !== sentence.startContainer) {
       attachToText(sentence.startContainer.parentElement);
@@ -131,7 +132,7 @@ function createLectorInk() {
   function clear() {
     if(frame) cancelAnimationFrame(frame);
     frame=0; passage=activeWord=lastGeometry=null;
-    observer.disconnect(); shifts.disconnect();
+    observer.disconnect(); shifts?.disconnect();
     fallbackScroller?.removeEventListener('scroll',relayout);
     fallbackScroller=previousWord=null;
     window.removeEventListener('resize',relayout);

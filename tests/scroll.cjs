@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 (async () => {
-  const b = await chromium.launch({channel:'chromium'});
+  const engine=process.argv[2] || 'chromium';
+  const b = await (engine==='chromium' ? chromium.launch({channel:engine}) : require('playwright')[engine].launch());
   try {
     const p = await b.newPage({viewport:{width:960,height:680}});
     for (const nested of [false,true]) {

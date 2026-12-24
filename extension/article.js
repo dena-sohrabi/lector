@@ -53,7 +53,7 @@ const LectorArticle = (() => {
     return best || (force && (document.querySelector('main') || document.body));
   }
 
-  function build(root) {
+  function build(root, limitChunks = Infinity) {
     const lang = root.closest('[lang]')?.lang || (pg ? 'en-US' : navigator.language);
     let locale;
     try { locale = Intl.getCanonicalLocales(lang)[0]; } catch { locale = navigator.language; }
@@ -66,9 +66,10 @@ const LectorArticle = (() => {
       if (raw.trim() && !(pg && isDate.test(raw.trim()))) {
         const first = chunks.length;
         for (const {index, segment} of sentences.segment(raw)) {
+          if (chunks.length >= limitChunks) break;
           let start = index + segment.length - segment.trimStart().length;
           const limit = index + segment.trimEnd().length;
-          while (start < limit) {
+          while (start < limit && chunks.length < limitChunks) {
             let end = limit;
             if (end - start > 185) {
               const span=raw.slice(start,start+168);
@@ -112,7 +113,10 @@ const LectorArticle = (() => {
         if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return;
         const boundary = node.matches(block);
         if (boundary) flush();
-        for (const child of node.childNodes) visit(child);
+        for (const child of node.childNodes) {
+          if (chunks.length >= limitChunks) break;
+          visit(child);
+        }
         if (boundary) flush();
       }
     }
@@ -130,7 +134,9 @@ const LectorArticle = (() => {
       return r;
     }
     function hit(x, y) {
-      const caret = document.caretRangeFromPoint(x, y);
+      const point = document.caretPositionFromPoint?.(x, y);
+      const caret = point ? {startContainer:point.offsetNode,startOffset:point.offset}
+        : document.caretRangeFromPoint?.(x, y);
       if (!caret) return;
       const info = positions.get(caret.startContainer);
       if (!info) return;

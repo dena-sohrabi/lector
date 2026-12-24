@@ -1,12 +1,16 @@
 // One local bookmark per unfinished article. Never persist URLs, titles, or prose.
 const LectorPosition = (() => {
+  const api=globalThis.browser ?? chrome;
   let lastHref, normalized;
   function page() {
     const href = location.href;
     if (href === lastHref) return normalized;
     const u = new URL(href);
     if (!/^#!?\//.test(u.hash)) u.hash = '';
-    for (const name of [...u.searchParams.keys()]) {
+    // Firefox content scripts can expose a non-iterable URLSearchParams.keys().
+    const names=[];
+    u.searchParams.forEach((value,name)=>names.push(name));
+    for (const name of names) {
       if (/^(utm_.+|fbclid|gclid|msclkid|mc_cid|mc_eid)$/i.test(name)) u.searchParams.delete(name);
     }
     if (!u.port && ['paulgraham.com','www.paulgraham.com'].includes(u.hostname)) {
@@ -44,11 +48,11 @@ const LectorPosition = (() => {
   }
 
   async function read(url) {
-    if (chrome.extension.inIncognitoContext) return {};
+    if (api.extension?.inIncognitoContext) return {};
     try {
       // The service worker has Web Crypto even when the article uses HTTP.
-      const key = await chrome.runtime.sendMessage({to:'position',url});
-      if (key) return {key, saved:(await chrome.storage.local.get(key))[key]};
+      const key = await api.runtime.sendMessage({to:'position',url});
+      if (key) return {key, saved:(await api.storage.local.get(key))[key]};
     } catch { /* Playback is still available if storage is unavailable. */ }
     return {};
   }
@@ -63,7 +67,7 @@ const LectorPosition = (() => {
     if (saved && saved.word === place.saved?.word && saved.passage === place.saved.passage &&
         saved.count === place.saved.count && saved.token === place.saved.token) return;
     place.saved = saved;
-    const op = saved ? chrome.storage.local.set({[place.key]:saved}) : chrome.storage.local.remove(place.key);
+    const op = saved ? api.storage.local.set({[place.key]:saved}) : api.storage.local.remove(place.key);
     op.catch(()=>{});
   }
   return {page, read, locate, write};

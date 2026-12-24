@@ -4,7 +4,7 @@ Lector reads articles aloud on your device. It does not collect or transmit your
 
 ## Page access
 
-The reader runs on HTTP and HTTPS pages to detect readable articles and show a small player. It reads visible page content to locate the article and generates narration only when you use the player. Selected passages and upcoming text are passed between local extension components for speech and highlighting. The speech model and voices are included with the extension. The sites you visit may have privacy practices of their own.
+The reader runs on HTTP and HTTPS pages to detect readable articles and show a small player. It reads visible page content to locate the article. By default, when it detects an article in a visible tab, it prepares up to four short passages locally, starting at your saved position if available. Before you press Play, these newly prepared clips stay in memory. Preparation alone does not save a bookmark, play audio or write audio to disk. Turn off **Prepare audio on open** in settings to disable this background work. It is disabled in private windows. Selected passages and upcoming text are passed between local extension components for speech and highlighting. The speech model and voices are included with the extension. The sites you visit may have privacy practices of their own.
 
 ## Storage
 
@@ -12,7 +12,7 @@ The browser stores your voice, speed, follow setting and highlight colors in the
 
 Lector holds the upcoming audio queue in memory. By default, **Save audio for faster resume** also keeps up to 32 recent clips (24 MiB total) in the extension’s private local IndexedDB storage. Anyone who can access that storage may be able to hear the article content. Keys are hashes of the article address and voice/passage combination. Clips more than 24 hours old are ignored and pruned on subsequent writes. Private windows do not use this disk cache.
 
-Turn off **Save audio for faster resume** in the player settings to clear the cache and prevent further disk caching. Your reading position will still be saved. Lector uses an offscreen extension page for local speech synthesis, buffering and playback.
+Turn off **Save audio for faster resume** in the player settings to clear the cache and prevent further disk caching. Your reading position will still be saved. Lector uses a local extension background or offscreen page for local speech synthesis, buffering and playback.
 
 ## Your choices
 

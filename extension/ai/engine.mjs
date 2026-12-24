@@ -2,7 +2,9 @@ import {phonemize} from './phonemizer.mjs';
 import vocab from './vocab.mjs';
 import * as ort from './ort.wasm.min.mjs';
 
-ort.env.wasm.numThreads = 4;
+// Leave CPU time for the page and audio handoff while preparing the next line.
+ort.env.wasm.numThreads = self.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined'
+  ? Math.min(4, Math.max(1, Math.floor((navigator.hardwareConcurrency || 8) / 4))) : 1;
 ort.env.wasm.wasmPaths = new URL('./',import.meta.url).href;
 ort.env.logLevel = 'error';
 const model = ort.InferenceSession.create(new URL('./reader.onnx',import.meta.url).href, {

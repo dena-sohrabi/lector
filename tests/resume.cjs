@@ -38,6 +38,9 @@ try {
  const storedClips=()=>sw.evaluate(async()=>new Promise((res,rej)=>{
   let o=indexedDB.open('lector-resume');o.onsuccess=()=>{let r=o.result.transaction('index').objectStore('index').getAll();r.onsuccess=()=>res(r.result.map(x=>x.bytes)); r.onerror=()=>rej(r.error)};
  }));
+ // The first clip can play before the second is generated. Pausing should
+ // continue preparing the next one without waiting for another click.
+ for(let i=0;i<200 && (await storedClips()).length<2;i++) await p.waitForTimeout(200);
  console.log('cached bytes',await storedClips());
  assert((await storedClips()).length>=2);
  await p.close();await ctx.close();

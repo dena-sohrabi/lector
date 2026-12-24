@@ -1,12 +1,16 @@
 # Lector
 
-Listen to an article while following each word on the page. Five English voices run on your computer, even offline. No account or API key needed.
+Listen to an article while following each word on the page. Once the page is open, five English voices can read it offline. No account or API key needed.
 
-**[Download Lector for Chrome or Dia](https://github.com/dena-sohrabi/lector/releases/latest/download/Lector.zip)** · [Install](#install) · [Privacy](PRIVACY.md) · [Source and licenses](SOURCES.md)
+**[Download for Chromium browsers](https://github.com/dena-sohrabi/lector/releases/latest/download/Lector.zip)** · [Install](#install) · [Privacy](PRIVACY.md) · [Source and licenses](SOURCES.md)
 
 ![An essay with a mint sentence highlight, a darker current word and the matching Lector player](docs/reader.png)
 
 ## Install
+
+### Chromium browsers
+
+Use the main ZIP for Chrome and Dia. Other desktop Chromium browsers such as Edge, Brave, Arc, Opera and Vivaldi can use the same build if they allow unpacked extensions and provide the Chrome offscreen API. Individual browsers may vary.
 
 1. Download **[Lector.zip](https://github.com/dena-sohrabi/lector/releases/latest/download/Lector.zip)** and unzip it. Keep the **Lector** folder somewhere permanent.
 2. Open **Manage Extensions** in Dia or visit `chrome://extensions` in Chrome.
@@ -15,12 +19,22 @@ Listen to an article while following each word on the page. Five English voices 
 
 This is a manual installation. To update, replace the contents of the same folder and click **Reload** in Manage Extensions. Keeping the same folder preserves the local extension ID and bookmarks. If you cloned this repository, load the **extension** directory directly.
 
+### Firefox preview
+
+Download [Lector-Firefox.zip](https://github.com/dena-sohrabi/lector/releases/latest/download/Lector-Firefox.zip) in desktop Firefox 142 or newer. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select the ZIP. Refresh open articles. This preview is unsigned. Firefox removes temporary installations on restart. [Mozilla’s signing guide](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/) explains permanent installation.
+
+### Safari developer preview
+
+The [Safari Xcode project](https://github.com/dena-sohrabi/lector/releases/latest/download/Lector-Safari-Xcode.zip) is for developers. Open the project in Xcode on a Mac, select the macOS scheme and configure signing for the app and its extension. Build and run the app, then enable Lector in Safari and allow access to the sites you want to read. The macOS target has been compiled. Playback in Safari and support for iOS and iPadOS are unverified. There is no App Store release.
+
 ## Listen
 
-Click **Listen** in the bottom corner. Lector prepares a few sentences, then highlights the current word and sentence as you listen. Click a word to continue from there, drag the slider or skip by sentence. Links and text selection still work.
+When you open an article in a visible tab, Lector quietly prepares the opening or the passage you last read. Click **Listen** or **Resume** in the bottom corner. If you click before the first clip is ready, playback starts as soon as it finishes. Click a word to continue from there, drag the slider or skip by sentence. Links and text selection still work.
 
 - **Close a tab and come back.** Click **Resume** to return to the last highlighted word. Finishing the article clears its bookmark. **Start over** resets your place.
+- **Control background work.** Turn off **Prepare audio on open** in settings to wait until you press Play. Opening clips stay in memory until you start listening.
 - **Make it yours.** Choose Heart, Bella, Michael, Emma or George. Adjust the speed from 0.75× to 2× and pick a highlight preset or your own colors. The controls match your choice.
+- **Keep reading line centered.** This optional setting follows each new line in the middle of the page or reading pane, as far as the scroll limits allow. It starts off.
 - **Scroll independently.** Manual scrolling temporarily suspends auto-follow. Turn off **Follow as I listen** to keep it off. Lector respects reduced-motion settings.
 - **Pause and continue.** Lector prepares roughly a minute of audio ahead while reading and up to two minutes while paused. When you return, Lector tries to play the saved clip immediately and prepare more in the background. Turn off **Save audio for faster resume** to clear the local audio cache.
 
@@ -32,9 +46,13 @@ Lector works best on English essays and articles in ordinary HTML. The toolbar i
 
 ## Develop
 
-The extension uses Manifest V3 and plain JavaScript. No build step is required. The content scripts find the article, track word ranges and draw the highlights. A service worker coordinates one active narrator. An offscreen document queues audio from a local Kokoro worker and sends timing events back to the page.
+The extension uses Manifest V3 and plain JavaScript. No build step is required. The content scripts find the article, track word ranges and draw the highlights. On Chromium, a service worker coordinates narration and an offscreen document manages audio. Firefox and Safari use a background page with the same playback code. Speech runs in a local Kokoro worker.
 
-Run `python3 scripts/package.py` to build the ZIP. With Node.js installed, run `npm install --no-save --package-lock=false playwright`, `npx playwright install chromium` and `node tests/scroll.cjs` to check scrolling on an article and in a nested pane. Run `node tests/punctuation.cjs` to check punctuation, inline formatting and click targets. See [the source notes](SOURCES.md) for model preparation and third-party build instructions.
+Build Firefox with `python3 scripts/browsers.py firefox Lector-Firefox.zip`. For Safari on macOS, run `python3 scripts/browsers.py safari build/safari` and `xcrun safari-web-extension-packager "$PWD/build/safari" --project-location "$PWD/build/apple" --app-name Lector --bundle-identifier com.denasohrabi.lector --swift --copy-resources --no-open --no-prompt`. Use a unique bundle identifier for your own distribution.
+
+Run `node tests/center.cjs` to check centering and saved preferences, and `node tests/resume.cjs` to check playback after a browser restart. To exercise the page code in other engines, install the matching Playwright binaries and pass `firefox` or `webkit` to the punctuation and scroll tests. These engine checks do not install a Safari extension.
+
+Run `python3 scripts/package.py` to build the ZIP. With Node.js installed, run `npm install --no-save --package-lock=false playwright`, `npx playwright install chromium` and `node tests/scroll.cjs` to check scrolling on an article and in a nested pane. Run `node tests/punctuation.cjs` to check punctuation, inline formatting and click targets. Use `node tests/opening.cjs` to test silent preparation with the real local voice and `node tests/priority.cjs` for early clicks and narration across tabs. See [the source notes](SOURCES.md) for model preparation and third-party build instructions.
 
 ## License
 

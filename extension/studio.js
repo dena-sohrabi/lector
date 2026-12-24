@@ -1,16 +1,63 @@
 // Keep reading ahead while paused, holding only a rolling queue of audio
 // in memory. A small optional local cache survives closing the tab.
+(()=>{
+const studioAPI=globalThis.browser ?? chrome;
+const onEventPage=typeof lectorController==='function';
 let engine, pending, current, audio, timer, watchdog, idle, suspended, owner, voiceId;
 const cache=new Map();
+// One short, silent opening separate from the playing or paused article.
+// It borrows the same worker only when the narration queue has enough audio.
+let preview, producingPreview, previewIdle;
+function discardPreview() {
+  clearTimeout(previewIdle);
+  if (preview?.player) URL.revokeObjectURL(preview.player.src);
+  if (producingPreview) resetEngine();
+  preview=null;
+}
+function previewNext() {
+  const job=preview;
+  if (!job || job.loading || pending) return;
+  let seconds=0;
+  for (const text of job.lines) {
+    const clip=job.clips.get(keyOf(job.voice,text));
+    if (clip && !job.player && text===job.lines[0]) {
+      // Prime the browser decoder and seek to the bookmark without playing.
+      job.player=prime(job,clip);
+    }
+    if (!clip && seconds<12) return generate(job.voice,text,job.rate,job);
+    if (!clip) break;
+    seconds+=clip.duration*clip.speed/job.rate;
+  }
+  clearTimeout(previewIdle);
+  previewIdle=setTimeout(()=>{if(!current && !pending) resetEngine();},20000);
+}
+async function prepare(msg) {
+  if ((current || suspended)?.owner===msg.owner) return;
+  discardPreview();
+  clearTimeout(idle);
+  const job=preview={...msg,clips:new Map(),loading:true};
+  if (msg.article) {
+    await Promise.all(msg.lines.map(async text=>{
+      const key=keyOf(msg.voice,text);
+      const clip=await LectorClips.get(msg.article,key).catch(()=>null);
+      if (clip && preview===job) job.clips.set(key,clip);
+    }));
+  }
+  if (preview===job) {
+    job.loading=false;
+    render();
+  }
+}
 const keyOf=(voice,text)=>voice+'\n'+text;
 function send(job,type,at) {
-  if (job===current)
-    chrome.runtime.sendMessage({to:'controller',job:job.job,type,at}).catch(()=>stop());
+  if (job!==current) return;
+  if (onEventPage) lectorController(job.job,type,at);
+  else studioAPI.runtime.sendMessage({to:'controller',job:job.job,type,at}).catch(()=>stop());
 }
 function resetEngine() {
   clearTimeout(watchdog);
   engine?.terminate();
-  engine=pending=null;
+  engine=pending=producingPreview=null;
 }
 function stop(retain=false) {
   clearTimeout(idle);
@@ -24,7 +71,7 @@ function stop(retain=false) {
   } else {
     suspended=null;
     idle=setTimeout(()=>{
-      if (!current && !suspended) chrome.runtime.sendMessage({to:'idle'}).catch(()=>{});
+      if (!onEventPage && !current && !suspended && !preview) studioAPI.runtime.sendMessage({to:'idle'}).catch(()=>{});
     },25000);
   }
   current=null;
@@ -34,6 +81,7 @@ function stop(retain=false) {
   }
 }
 function fail(reason) {
+  if (producingPreview) { discardPreview(); renderSoon(); return; }
   console.error('Lector audio engine',reason);
   if (current) send(current,'error');
   stop();
@@ -44,7 +92,8 @@ function renderSoon() {
 }
 function render() {
   const job=current || suspended;
-  if (!job || job.loading) return;
+  if (!job) return previewNext();
+  if (job.loading) return;
   const {voice,lines,rate}=job;
   const first=cache.get(job.key);
   let ready=0, seconds=0;
@@ -62,6 +111,7 @@ function render() {
   }
   // With playback stopped the synthesizer can build a deeper reserve.
   const goal = suspended ? 120 : 65;
+  if (!pending && preview && (seconds>=20 || ready===lines.length)) previewNext();
   if (pending || ready===lines.length || seconds>=goal) {
     if (suspended && !pending) {
       clearTimeout(idle);
@@ -69,14 +119,25 @@ function render() {
     }
     return;
   }
-  const text=lines[ready], key=keyOf(voice,text);
+  generate(voice,lines[ready],rate,null);
+}
+function generate(voice,text,rate,opening) {
+  const key=keyOf(voice,text);
+  producingPreview=opening;
   if (!engine) {
     const worker=engine=new Worker('ai/engine.mjs',{type:'module'});
     worker.onerror=e=>{if(worker===engine) fail(e.message)};
     worker.onmessage=({data})=>{
       if(worker!==engine || pending!==data.key) return;
       clearTimeout(watchdog);
-      pending=null;
+      const destination=producingPreview;
+      pending=producingPreview=null;
+      if (destination) {
+        if (data.error) discardPreview();
+        else if (preview===destination) destination.clips.set(data.key,
+          {blob:wav(data.audio),duration:data.audio.length/24000,times:data.times,speed:data.speed});
+        return render();
+      }
       if(data.error) {
         if(current?.key===data.key) return fail(data.error);
         if(current && !audio && cache.has(current.key)) play(current,cache.get(current.key));
@@ -118,8 +179,8 @@ function wav(samples) {
   for(let i=0;i<samples.length;i++) pcm[i]=Math.round(32767*Math.max(-1,Math.min(1,samples[i])));
   return new Blob([data],{type:'audio/wav'});
 }
-function play(job,{blob,times,speed}) {
-  const a=audio=new Audio();
+function prime(job,{blob,times,speed}) {
+  const a=new Audio();
   a.preload='auto';
   a.preservesPitch=true;
   a.src=URL.createObjectURL(blob);
@@ -127,7 +188,14 @@ function play(job,{blob,times,speed}) {
   const start=Math.max(0,times.findLastIndex(w=>w.at<=job.offset));
   // Skip excess leading silence. Seek inside already rendered audio when jumping.
   a.currentTime=job.time || Math.max(0,times[start].time-(start?0.035:0.115));
-  let next=start;
+  return a;
+}
+function play(job,clip) {
+  const {times,speed}=clip;
+  const a=audio=job.player || prime(job,clip);
+  job.player=null;
+  a.playbackRate=job.rate/speed;
+  let next=Math.max(0,times.findLastIndex(w=>w.at<=job.offset));
   function tick() {
     if (current!==job || a.paused) return;
     let last;
@@ -167,8 +235,23 @@ async function restore(job) {
   target.warm=cache.has(target.key);
   render();
 }
-chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+function handleStudio(msg,sender,reply) {
+  if (sender.tab && !msg.release) return;
   if(msg.to!=='studio') return;
+  if (msg.preview && !sender.tab) {
+    prepare(msg).catch(()=>{if (preview?.owner===msg.owner) discardPreview();});
+    reply(true);
+    return;
+  }
+  if (msg.cancelOpening && !sender.tab) {
+    if (preview?.owner===msg.cancelOpening) {
+      discardPreview();
+      if (!current && !suspended) { resetEngine(); stop(); }
+      else render();
+    }
+    reply(true);
+    return;
+  }
   if (msg.noCache && !sender.tab) {
     if (current) current.article=null;
     if (suspended) suspended.article=null;
@@ -176,11 +259,17 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     return;
   }
   if(msg.release || msg.removed!==undefined) {
+    const source=sender.documentId ?? (sender.tab?.id+'/'+msg.pageId);
+    if (preview && (preview.tabId===msg.removed || (msg.release && preview.owner===source))) {
+      discardPreview();
+      if (!current && !suspended) { resetEngine(); stop(); }
+    }
     const job=current || suspended;
-    if(job && (msg.removed===job.tabId || (msg.release && job.owner===sender.documentId))) {
+    if(job && (msg.removed===job.tabId || (msg.release && job.owner===source))) {
       stop();
       cache.clear();
       resetEngine();
+      renderSoon();
     }
     reply(true);
     return;
@@ -201,7 +290,27 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     owner=msg.owner;
     voiceId=msg.voice;
   }
-  current={...msg,key,time,warm:cache.has(key)};
+  let player;
+  if (preview?.owner===msg.owner && preview.voice===msg.voice) {
+    if (preview.lines[0]===msg.lines[0] && preview.offset===msg.offset && !time) {
+      player=preview.player;
+      preview.player=null;
+    }
+    // Promote only matching text. A click mid-render adopts the running job
+    // instead of starting the model or the first sentence over.
+    for (const text of msg.lines.slice(0,4)) {
+      const id=keyOf(msg.voice,text), clip=preview.clips.get(id);
+      if (!clip) continue;
+      cache.set(id,clip);
+      if (msg.article) LectorClips.put(msg.article,id,clip).catch(()=>{});
+    }
+    if (producingPreview && msg.lines.slice(0,4).some(t=>keyOf(msg.voice,t)===pending))
+      producingPreview=null;
+    discardPreview();
+  } else if (preview && (preview.owner===msg.owner || owner!==preview.owner && !cache.has(key))) {
+    discardPreview();
+  }
+  current={...msg,key,time,player,warm:cache.has(key)};
   trim(current);
   // Avoid waiting for irrelevant work after a seek or a voice change.
   if(!current.warm && pending && pending!==key) resetEngine();
@@ -210,4 +319,7 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     restore(current);
   } else render();
   reply(true);
-});
+}
+if (onEventPage) globalThis.lectorStudio=handleStudio;
+studioAPI.runtime.onMessage.addListener(handleStudio);
+})();

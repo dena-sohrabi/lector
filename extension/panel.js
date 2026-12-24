@@ -20,6 +20,8 @@ function createLectorPanel() {
           <label for="voice">Reading voice</label>
           <select id="voice"></select>
           <label class="row">Follow as I listen<input id="follow" type="checkbox" checked></label>
+          <label class="row cache">Keep reading line centered<input id="centerLine" type="checkbox"></label>
+          <label class="row cache">Prepare audio on open<input id="preload" type="checkbox" checked></label>
           <label class="row cache">Save audio for faster resume<input id="quickResume" type="checkbox" checked></label>
           <div class="row heading">Highlight colors<button type="button" id="resetColors">Reset</button></div>
           <div id="palette" role="group" aria-label="Highlight presets"></div>
