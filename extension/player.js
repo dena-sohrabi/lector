@@ -65,7 +65,7 @@
     ['am_michael','Michael · American'],['bf_emma','Emma · British'],['bm_george','George · British']
   ].map(([voiceName,label])=>({voiceName,label}));
   let waiting, timeout;
-  const prefs = {speed:1, saveTranslations:true, floating:false, menuPosition:[1,1], follow:true, centerLine:false, quickResume:true, preload:true, narrator:'', colors:lectorPalettes[0].slice(1)};
+  const prefs = {speed:1, showTranslationButton:false, saveTranslations:true, floating:false, menuPosition:[1,1], follow:true, centerLine:false, quickResume:true, preload:true, narrator:'', colors:lectorPalettes[0].slice(1)};
   const stored = api.storage.local.get(prefs).then(data => Object.assign(prefs,data));
   function save(key, value) {
     prefs[key] = value;
@@ -76,6 +76,13 @@
     else delete ui.message.dataset.busy;
     ui.message.textContent = text;
     ui.message.hidden = !text;
+  }
+  function applyTranslationButton() {
+    if(!translation) return;
+    const visible=prefs.showTranslationButton===true;
+    ui.showTranslationButton.checked=visible;
+    ui.translationPrefs.hidden=!visible || !!api.extension?.inIncognitoContext;
+    translation.showButtons(visible);
   }
   function controls() {
     ui.shell.classList.toggle('playing', playing);
@@ -163,6 +170,10 @@
       prefs.narrator = changes.narrator.newValue;
       chooseVoice();
       prepareOpening();
+    }
+    if (changes.showTranslationButton) {
+      prefs.showTranslationButton=changes.showTranslationButton.newValue===true;
+      applyTranslationButton();
     }
     if (changes.saveTranslations) {
       prefs.saveTranslations=changes.saveTranslations.newValue!==false;
@@ -503,7 +514,11 @@
     });
     document.documentElement.append(ui.host);
     if(typeof createLectorTranslation==='function') {
-      ui.translationPrefs.hidden=!!api.extension?.inIncognitoContext;
+      ui.translationOption.hidden=false;
+      ui.showTranslationButton.onchange=()=>{
+        save('showTranslationButton',ui.showTranslationButton.checked);
+        applyTranslationButton();
+      };
       ui.saveTranslations.onchange=()=>save('saveTranslations',ui.saveTranslations.checked);
       translation=createLectorTranslation(ui,{
         cacheKey:()=>prefs.saveTranslations ? place?.key : null,
@@ -524,6 +539,7 @@
     stored.then(() => {
       if (ui!==panel) return;
       controls(); chooseVoice(); applyColors(prefs.colors);
+      applyTranslationButton();
       placement.update(prefs.floating,prefs.menuPosition);
     });
     prepareOpening();

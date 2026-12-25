@@ -23,7 +23,7 @@ edit('languages.js',/    localTranslate\(.+/,[
    args:['--disable-extensions-except='+extension,'--load-extension='+extension,'--mute-audio']});
  try {
    const sw=ctx.serviceWorkers()[0]||await ctx.waitForEvent('serviceworker');
-   await sw.evaluate(()=>chrome.storage.local.set({preload:false}));
+   await sw.evaluate(()=>chrome.storage.local.set({preload:false,showTranslationButton:true}));
    const p=ctx.pages()[0], ui=id=>p.locator('lector-player #'+id);
    const phrase='Come on, we must go on.';
    await ctx.route('**/*',r=>r.request().resourceType()==='document'?r.fulfill({contentType:'text/html',

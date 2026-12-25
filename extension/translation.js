@@ -25,6 +25,7 @@ function createLectorTranslation(ui, controller) {
   const quick=button(ui.shell,'quickTranslate','Translate article',languageIcon);
   ui.listen.before(quick);
   const icon=button(ui.card,'translate','Translate article',languageIcon);
+  icon.hidden=quick.hidden=true;
   ui.close.before(icon);
   const panel=make('section',ui.shell,'translation');
   panel.setAttribute('aria-label','Translation');
@@ -232,6 +233,7 @@ function createLectorTranslation(ui, controller) {
     };
   }
   function toggle() {
+    if(icon.hidden) return;
     if(!panel.hidden && !closing) return hide();
     if(!controller.load()) return;
     if(job && job.article!==controller.article()) clear();
@@ -474,11 +476,20 @@ function createLectorTranslation(ui, controller) {
     hold=0;
     controller.jump(i,Number(e.target.dataset.token)||0);
   };
+  function reset() { show(false);clear();menu(false); }
   return {sync,
+    showButtons(visible) {
+      icon.hidden=quick.hidden=!visible;
+      if(!visible && (job || !panel.hidden)) {
+        const refresh=!!job && !panel.hidden && !closing;
+        reset();
+        if(refresh) controller.mark();
+      }
+    },
     get reading(){return !!job && !panel.hidden && !closing},
     get shown(){return !panel.hidden},
     escape(){if(!list.hidden && job) menu(false);else hide()},
-    reset(){show(false);clear();menu(false)},
+    reset,
     destroy(){motion?.cancel();fonts.forEach(f=>document.fonts.delete(f));resize.disconnect();textSize.disconnect();window.removeEventListener('resize',fit);clear()},
     seek(){hold=0},
     fit};

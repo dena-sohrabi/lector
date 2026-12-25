@@ -27,6 +27,7 @@ function createLectorPanel() {
           <label class="row cache">Floating menu<input id="floating" type="checkbox"></label>
           <label class="row cache">Prepare audio on open<input id="preload" type="checkbox" checked></label>
           <label class="row cache">Save audio for faster resume<input id="quickResume" type="checkbox" checked></label>
+          <label id="translationOption" class="row cache" hidden>Show translation button<input id="showTranslationButton" type="checkbox"></label>
           <div id="translationPrefs" hidden>
             <label class="row cache">Save translations<input id="saveTranslations" type="checkbox" checked aria-describedby="cacheNote"></label>
             <div class="hint" id="cacheNote">Turn off to clear saved translations on this device.</div>

@@ -18,7 +18,7 @@ edit('languages.js',/    localTranslate\(.+/,"    done({lines:msg.lines.map(s=>'
    const errors=[];
    ctx.on('weberror',e=>errors.push(e.error()));
    const sw=ctx.serviceWorkers()[0]||await ctx.waitForEvent('serviceworker');
-   await sw.evaluate(()=>chrome.storage.local.set({preload:false}));
+   await sw.evaluate(()=>chrome.storage.local.set({preload:false,showTranslationButton:true}));
    const p=ctx.pages()[0], ui=id=>p.locator('lector-player #'+id);
    p.setDefaultTimeout(4500);
    const html='<!doctype html><meta charset="utf-8"><title>The invention of the supermarket</title><article style="max-width:530px;font:22px/1.6 Georgia;margin:auto"><h1>The invention of the supermarket</h1>'+'<p>Shopping used to take longer than it does today. A clerk would find every item on the list, wrap it, and bring it back to the counter.</p>'.repeat(20)+'</article>';

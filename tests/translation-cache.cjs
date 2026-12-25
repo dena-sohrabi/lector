@@ -7,6 +7,7 @@ const edit=(file,find,replace)=>{
   const p=path.join(extension,file);
   fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace(find,replace));
 };
+edit('speech.js','    narrate(item,msg);',"    route(item,'start');");
 edit('panel.js',"mode:'closed'","mode:'open'");
 edit('languages.js',"const localTranslate=localChannel('translate');",`
 globalThis.requests=[];
@@ -44,9 +45,45 @@ edit('languages.js','sender.tab && !sender.tab.incognito','sender.tab && !global
      assert.equal(await ui('translationText').locator('.line .word').nth(1).getAttribute('data-token'),'2');
      return ui('translationText').textContent();
    }
+   // Fresh profiles only show Listen. Exercise the opt-in from the actual player.
+   await p.goto('https://lector.test/article');
+   await ui('listen').waitFor();
+   assert(await ui('quickTranslate').isHidden());
+   await ui('listen').click();
+   await ui('settings').click();
+   assert(await ui('translate').isHidden());
+   assert(!(await ui('showTranslationButton').isChecked()));
+   assert(await ui('saveTranslations').isHidden());
+   await ui('showTranslationButton').check();
+   await ui('translate').waitFor();
+   assert(await ui('saveTranslations').isChecked());
+   await ui('close').click();
+   await ui('quickTranslate').waitFor();
    await load();
    const all=await requests();
    assert.equal(all.length,6);
+   const other=await ctx.newPage();
+   await other.goto('https://lector.test/second');
+   const shortcut=other.locator('lector-player #quickTranslate');
+   await shortcut.waitFor();
+   await p.bringToFront();
+   await ui('settings').click();
+   await ui('showTranslationButton').uncheck();
+   await shortcut.waitFor({state:'hidden'});
+   assert(await ui('saveTranslations').isHidden());
+   assert(await ui('translate').isHidden());
+   await ui('settings').click();
+   assert(await ui('translation').isHidden());
+   await p.reload();
+   await ui('listen').waitFor();
+   assert(await ui('quickTranslate').isHidden());
+   await ui('listen').click();
+   await ui('settings').click();
+   assert(!(await ui('showTranslationButton').isChecked()));
+   await ui('showTranslationButton').check();
+   await shortcut.waitFor();
+   await other.close();
+   console.log('Translation buttons opt in, update across tabs and stay hidden after reload');
    const cached=await load('es','article?utm_source=demo');
    assert.deepEqual(await requests(),[]);
    assert(cached.includes('Martha'));

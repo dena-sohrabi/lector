@@ -1,8 +1,10 @@
-# Lector 1.6.5
+# Lector 1.6.6
 
 For the English reader, unzip **Lector.zip**. In your Chromium browser, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the **Lector** folder. Refresh open articles. To update, replace the files in the same folder and reload Lector.
 
 ## Optional translation in Radian on Apple silicon
+
+Translation buttons are hidden by default. Open the player, click the sliders icon for **Reading settings**, and turn on **Show translation button**. Turn it off again to hide both icons and close the translation pane. Saved translations stay on your device.
 
 Click the language icon next to **Listen** on an English article. Choose Persian, Arabic, Spanish, French or German. The translation opens above the player, with the current passage first. The pane opens at full height. Click the translation icon again to fold it away. Pulsing dots at the end of the text mean more passages are on the way. The bottom player always reads the original English. The English highlight follows each spoken word while the translation highlights the corresponding sentence. Click a translated word to play from its approximate English equivalent. Closing the upper pane keeps the audio controls available.
 

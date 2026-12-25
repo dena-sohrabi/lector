@@ -8,6 +8,8 @@ Listen to an article while following each word on the page. Once the page is ope
 
 ## Translate an English article
 
+Translation buttons are hidden by default. Open the player, click the sliders icon for **Reading settings**, and turn on **Show translation button**. Turn it off again to hide both icons and close the translation pane. Saved translations stay on your device.
+
 Click the language icon next to **Listen** or in the player header. Select Persian, Spanish, Arabic, French or German to start. Playback stays in English. The highlight follows the spoken word in English and the entire matching sentence in the translation. Click the translation icon to fold the panel away. Clicking a translated word jumps to its approximate English equivalent.
 
 **Save translations** is on by default. Choose the same language when you return to an article to reuse saved passages. Lector translates missing or edited passages and may refresh neighboring Persian sentences for context. Up to 12,000 passages are stored locally in this browser profile. Turn off **Save translations** in reading settings to clear them and stop saving. Private windows skip the cache.

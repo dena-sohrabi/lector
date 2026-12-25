@@ -26,6 +26,7 @@ const sample='<html lang="en"><title>The last ferry</title><article><p>The last 
    ctx.on('weberror',e=>errors.push(e.error()));
    const sw=ctx.serviceWorkers()[0]||await ctx.waitForEvent('serviceworker');
    assert.equal(new URL(sw.url()).hostname,id);
+   await sw.evaluate(()=>chrome.storage.local.set({showTranslationButton:true}));
    await ctx.route('**/*',r=>r.request().resourceType()==='document'?r.fulfill({contentType:'text/html',body:sample}):r.abort());
    await p.goto('https://example.test/translation');
    await ui('quickTranslate').click();
