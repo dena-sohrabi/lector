@@ -44,6 +44,20 @@ const LectorPosition = (() => {
       const d = Math.abs(chunks[i].before + saved.token - saved.word);
       if (d < distance) { best = i; distance = d; }
     }
+    // A previous reader could end a passage in the middle of a sentence.
+    // Accept that smaller fingerprint only at the identical word position.
+    if(best<0 && saved.count===article.count) {
+      const i=chunks.findIndex(c=>c.before<=saved.word && c.before+c.tokens.length>saved.word);
+      if(i>=0) {
+        const c=chunks[i], at=saved.word-c.before, first=at-saved.token;
+        if(first>=0) {
+          const start=first ? c.tokens[first][0] : 0;
+          for(let end=at;end<c.tokens.length;end++) {
+            if(fingerprint({text:c.text.slice(start,c.tokens[end][1])})===saved.passage) return [i,at];
+          }
+        }
+      }
+    }
     return best < 0 ? [0,0] : [best,saved.token];
   }
 

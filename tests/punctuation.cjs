@@ -36,5 +36,15 @@ const fs = require('node:fs');
     });
     console.log(result);
     assert.deepEqual(result,['1.','Really?','Yes,','it','works.','She','asked,','Why?!”','Wait…','done).','Price','3.14.','Another','sentence!','Now','what?']);
+    const phrases=await p.evaluate(()=>{
+      const root=document.querySelector('article');
+      root.innerHTML='<p>Come <i>on</i>, we must go on. Go, on the other hand, is a verb.</p>'+
+        '<p>'+'before '.repeat(50)+'then come on and '+'after '.repeat(23)+'.</p>'+
+        '<p>'+'word '.repeat(28)+'hello, '+'word '.repeat(24)+'go on.</p>';
+      const a=LectorArticle.build(root);
+      return a.chunks.map(c=>c.groups.flatMap(([l,r],i)=>l===i?[a.range(c,c.tokens[l][0],c.tokens[r][1]).toString()]:[]));
+    });
+    assert.deepEqual(phrases,[['Come on,','go on.'],[],[],['come on'],['go on.']]);
+    console.log('Verb pairs stay together across inline tags and speech boundaries');
   } finally {await b.close()}
 })();

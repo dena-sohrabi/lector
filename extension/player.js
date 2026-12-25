@@ -5,6 +5,7 @@
   const pageId=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
   const ink=createLectorInk();
   const speeds = [0.75, 1, 1.15, 1.25, 1.5, 1.75, 2];
+  let translation, placement;
   let ui, article, port, keepAlive, chosen, resumePoint = false;
   let index = 0, token = 0, serial = 0, playing = false, finished = false, dragging = false;
   let url = LectorPosition.page(), dismissed = false, root, place, ready;
@@ -40,9 +41,9 @@
     }
   }
   function browsing(e) {
+    if(e.target===ui?.host) return;
     if (playing) {
       if (prefs.follow && prefs.centerLine) {
-        if (e.target===ui.host) return;
         resetCenter();
         holdScrollUntil=performance.now()+400;
         recenterTimer=setTimeout(recenter,420);
@@ -64,7 +65,7 @@
     ['am_michael','Michael · American'],['bf_emma','Emma · British'],['bm_george','George · British']
   ].map(([voiceName,label])=>({voiceName,label}));
   let waiting, timeout;
-  const prefs = {speed:1, follow:true, centerLine:false, quickResume:true, preload:true, narrator:'', colors:lectorPalettes[0].slice(1)};
+  const prefs = {speed:1, saveTranslations:true, floating:false, menuPosition:[1,1], follow:true, centerLine:false, quickResume:true, preload:true, narrator:'', colors:lectorPalettes[0].slice(1)};
   const stored = api.storage.local.get(prefs).then(data => Object.assign(prefs,data));
   function save(key, value) {
     prefs[key] = value;
@@ -87,6 +88,7 @@
     ui.follow.checked = prefs.follow;
     ui.centerLine.checked = prefs.centerLine;
     ui.quickResume.checked = prefs.quickResume;
+    ui.saveTranslations.checked = prefs.saveTranslations;
     ui.preload.checked = prefs.preload;
   }
   function progress(at) {
@@ -116,7 +118,7 @@
     const chroma = d ? Math.min(1,d/(1-Math.abs(max+min-1))) : 0;
     const tone = (s,l) => 'hsl('+hue+' '+(s*chroma)+'% '+l+'%)';
     const theme = {
-      deep:tone(48,20), hover:tone(52,29), accent:tone(61,41), ink:tone(58,30),
+      sentence,word,deep:tone(48,20), hover:tone(52,29), accent:tone(61,41), ink:tone(58,30),
       wave:tone(95,81), focus:tone(68,64), soft:tone(70,96), active:tone(78,91),
       track:tone(40,90), wash:'color-mix(in srgb,'+sentence+' 9%,white)'
     };
@@ -135,6 +137,11 @@
       if (article && (!finished || place.saved)) [index,token] = LectorPosition.locate(article,place.saved);
       if (place.saved) finished = false;
       listenLabel();
+    }
+    if (changes.floating || changes.menuPosition) {
+      if(changes.floating) prefs.floating=!!changes.floating.newValue;
+      if(changes.menuPosition) prefs.menuPosition=changes.menuPosition.newValue || [1,1];
+      placement?.update(prefs.floating,prefs.menuPosition);
     }
     if (changes.follow || changes.centerLine) {
       if (changes.follow) prefs.follow = changes.follow.newValue !== false;
@@ -156,6 +163,10 @@
       prefs.narrator = changes.narrator.newValue;
       chooseVoice();
       prepareOpening();
+    }
+    if (changes.saveTranslations) {
+      prefs.saveTranslations=changes.saveTranslations.newValue!==false;
+      if(ui) ui.saveTranslations.checked=prefs.saveTranslations;
     }
     if (changes.quickResume) {
       prefs.quickResume = changes.quickResume.newValue !== false;
@@ -187,6 +198,8 @@
     applyColors(prefs.colors);
   }
   function dock(atTop) {
+    if(prefs.floating) return;
+    if (translation?.shown) atTop=false;
     const inset = 'clamp(14px,3vh,28px)';
     ui.host.style.setProperty('top',atTop ? inset : 'auto','important');
     ui.host.style.setProperty('bottom',atTop ? 'auto' : inset,'important');
@@ -226,21 +239,31 @@
   }
   function mark() {
     const chunk = article.chunks[index];
-    const r = article.range(chunk,...chunk.tokens[token]);
+    const [first,last]=chunk.groups?.[token] || [token,token];
+    const from=chunk.tokens[first][0], to=chunk.tokens[last][1];
+    // Commas stay clickable but never lead or finish a word highlight.
+    const trailing=chunk.text.slice(from,to).match(/[,،、，]+$/u);
+    const r = article.range(chunk,from,to-(trailing?.[0].length || 0));
     if (!r) {
       pause();
       clearMarks();
       article = null;
+      translation?.reset();
       status('The page changed. Press play to reload the article.');
       return false;
     }
-    ink.show(article.range(chunk),r,prefs.colors);
+    // The English cursor always follows narration. The pane follows the sentence.
+    const passage=translation?.reading ? article.sentenceRange(chunk) : article.range(chunk);
+    ink.show(passage,r,prefs.colors);
+    translation?.sync(index);
     if (prefs.centerLine && prefs.follow && !document.hidden && performance.now()>=holdScrollUntil) {
       centerReadingLine(r);
     } else if (!prefs.centerLine && prefs.follow && !document.hidden && performance.now() >= Math.max(holdScrollUntil,followingUntil)) {
       const b = r.getBoundingClientRect();
       const panel = ui.host.getBoundingClientRect();
-      const bottom = b.right > panel.left - 10 ? innerHeight - panel.height - 44 : innerHeight * .82;
+      const overlaps=b.right>panel.left-10 && b.left<panel.right+10;
+      const bottom = !overlaps ? innerHeight*.82 : !prefs.floating ? innerHeight-panel.height-44 :
+        panel.top>innerHeight*.45 ? panel.top-20 : innerHeight*.82;
       if (b.height && (b.top < Math.min(115,innerHeight * .2) || b.bottom > bottom)) {
         const y = Math.max(50, Math.min(innerHeight * .38, bottom / 2));
         const top = Math.max(0, Math.min(scrollY + b.top - y,document.documentElement.scrollHeight - innerHeight));
@@ -362,7 +385,7 @@
   async function start() {
     status();
     if (!load()) return;
-    if (finished) { index = token = 0; finished = false; }
+    if (finished) { translation?.seek(); index = token = 0; finished = false; }
     playing = true;
     controls();
     const request = ++serial;
@@ -376,15 +399,19 @@
     }
   }
   function jump(i, j = 0, resume = playing) {
+    translation?.seek();
     followingUntil = holdScrollUntil = 0;
     resumePoint=false;
     finished = false;
     index = i;
-    token = j;
+    token = article.chunks[i].groups?.[j]?.[0] ?? j;
     remember();
     status();
     if (resume) start();
     else { mark(); controls(); }
+  }
+  function articleTitle() {
+    return root?.querySelector('h1')?.innerText || document.querySelector('h1')?.innerText || document.title || 'Lector';
   }
   async function open(play) {
     const panel = ui;
@@ -392,7 +419,8 @@
     if (ui !== panel || !ui.card.hidden) return;
     ui.listen.hidden = true;
     ui.card.hidden = false;
-    ui.title.textContent = root?.querySelector('h1')?.innerText || document.querySelector('h1')?.innerText || document.title || 'Lector';
+    placement.refresh();
+    ui.title.textContent = articleTitle();
     ui.title.title = ui.title.textContent;
     if (play) start();
     else if (load()) { controls(); progress(); }
@@ -402,6 +430,7 @@
     try { api.runtime.sendMessage({to:'studio',pageId,release:true}).catch(()=>{}); } catch {}
   }
   function collapse() {
+    translation?.reset();
     resetCenter();
     release();
     pause();
@@ -411,6 +440,7 @@
     ui.card.hidden = true;
     ui.listen.hidden = false;
     ui.options.hidden = true;
+    placement.refresh();
     ui.settings.setAttribute('aria-expanded','false');
     status();
   }
@@ -472,10 +502,30 @@
       listenLabel();
     });
     document.documentElement.append(ui.host);
+    if(typeof createLectorTranslation==='function') {
+      ui.translationPrefs.hidden=!!api.extension?.inIncognitoContext;
+      ui.saveTranslations.onchange=()=>save('saveTranslations',ui.saveTranslations.checked);
+      translation=createLectorTranslation(ui,{
+        cacheKey:()=>prefs.saveTranslations ? place?.key : null,
+        open:()=>open(false), load, article:()=>article, title:articleTitle,
+        position:()=>({index,token}), bottom:()=>dock(false),
+        mark:()=>{if(!finished) mark()},
+        jump:(i,j)=>jump(i,j,true)
+      });
+    }
+    placement=createLectorPlacement(ui,pos=>save('menuPosition',pos),()=>translation?.fit());
+    ui.floating.onchange=()=>{
+      save('floating',ui.floating.checked);
+      placement.update(prefs.floating,prefs.menuPosition);
+    };
     controls();
     colorControls();
     ui.voice.replaceChildren(...readers.map(v=>new Option(v.label,v.voiceName)));
-    stored.then(() => { if (ui) { controls(); chooseVoice(); applyColors(prefs.colors); } });
+    stored.then(() => {
+      if (ui!==panel) return;
+      controls(); chooseVoice(); applyColors(prefs.colors);
+      placement.update(prefs.floating,prefs.menuPosition);
+    });
     prepareOpening();
     ui.listen.onclick = () => open(true);
     ui.close.onclick = collapse;
@@ -505,6 +555,7 @@
     ui.settings.setAttribute('aria-expanded','false');
     ui.settings.onclick = () => {
       ui.options.hidden = !ui.options.hidden;
+      placement.refresh();
       ui.settings.setAttribute('aria-expanded',String(!ui.options.hidden));
     };
     ui.voice.onchange = () => {
@@ -528,7 +579,9 @@
     ui.centerLine.onchange=()=>setFollowing(ui.centerLine.checked || prefs.follow,ui.centerLine.checked);
     ui.shell.onkeydown = e => {
       if (e.key === 'Escape') {
+        if(placement.cancel()) return;
         if (!ui.options.hidden) ui.settings.click();
+        else if(translation?.shown) translation.escape();
         else collapse();
       }
     };
@@ -542,7 +595,7 @@
     if (hit) jump(...hit,true);
   });
   function unmount() {
-    if (ui) { collapse(); ui.host.remove(); }
+    if (ui) { collapse(); placement.destroy(); placement=null; translation?.destroy(); translation=null; ui.host.remove(); }
     place = ready = article = root = ui = chosen = null;
     index = token = 0;
     finished = dragging = false;

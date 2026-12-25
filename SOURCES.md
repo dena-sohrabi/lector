@@ -1,6 +1,6 @@
 # Source and licensing notes
 
-Lector is distributed under GPL-3.0-only. The readable extension sources, installation instructions and packaging script are in this repository. Open the corresponding release tag when inspecting a specific ZIP. No build step or external runtime download is needed.
+Lector is distributed under GPL-3.0-only. The readable extension sources, installation instructions and packaging script are in this repository. Open the corresponding release tag when inspecting a specific ZIP. The English reader runs directly from the extension directory.
 
 ## Speech synthesis
 
@@ -22,3 +22,16 @@ npm run build
 ```
 
 The packaged WASM files, shared core data, manifest and English dictionary bucket come from [the 0.1.2 package](https://www.npmjs.com/package/espeak-phonemizer/v/0.1.2). Lector includes only the data buckets it needs. Its modified wrapper in `extension/ai/espeak/src/espeak.mjs` removes the network fallback. The adapter in `extension/ai/phonemizer.mjs` selects the local British or American voice rules. The speech engine does not fetch remote code or data.
+
+## Optional local translation for Radian
+
+The installer fetches [NLLB-200 distilled 600M](https://huggingface.co/facebook/nllb-200-distilled-600M) using a [quantized CTranslate2 conversion](https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8). The model is licensed CC BY-NC 4.0 and intended for research. This is a personal, noncommercial preview. Translation quality varies by language and passage.
+
+Earlier preview builds used [Piper](https://github.com/OHF-Voice/piper1-gpl) and [Piper voices](https://huggingface.co/rhasspy/piper-voices) for the alternate Persian voice (Ganji Adabi), Arabic (Kareem), Spanish (Davefx), French (Siwis) and German (Thorsten). Each voice has its own model card. See languages/assets.json for exact upstream files, revisions, checksums and card locations. Model weights and the Python runtime are downloaded separately from the extension.
+
+
+Persian prose uses [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) in the [Unsloth Q4_K_M format](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) with a locally installed [llama.cpp](https://github.com/ggml-org/llama.cpp). The previous Persian narrator was [Piper Gyro, fa_IR](https://huggingface.co/rhasspy/piper-voices/tree/main/fa/fa_IR/gyro/medium). Alternatives included Ganji and [Mana Persian Piper](https://huggingface.co/MahtaFetrat/Mana-Persian-Piper). A [Persian ezafe classifier](https://huggingface.co/abreza/persian-ezafe-albert) marked the spoken links between words. Consult the respective model cards before redistributing any of the weights.
+
+The language helper uses [Awesome Align, quantized ONNX](https://huggingface.co/cstr/awesome-align-onnx-int8) to relate English and translated words. The helper downloads its own model files during installation. The files and integrity hashes are listed in languages/assets.json.
+
+The Radian pane uses [Allo by Josh Puckett](https://github.com/joshpuckett/allo) with [Vazirmatn by Saber Rastikerdar](https://github.com/rastikerdar/vazirmatn) for Persian characters. The font files and their SIL Open Font Licenses are included under fonts/.

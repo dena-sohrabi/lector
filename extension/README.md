@@ -1,5 +1,13 @@
 # Lector
 
+## Translate an English article
+
+Click the language icon next to **Listen** or in the player header. Select Persian, Spanish, Arabic, French or German to start. Playback stays in English. The highlight follows the spoken word in English and the entire matching sentence in the translation. Click the translation icon to fold the panel away. Clicking a translated word jumps to its approximate English equivalent.
+
+**Save translations** is on by default. Choose the same language when you return to an article to reuse saved passages. Lector translates missing or edited passages and may refresh neighboring Persian sentences for context. Up to 12,000 passages are stored locally in this browser profile. Turn off **Save translations** in reading settings to clear them and stop saving. Private windows skip the cache.
+
+Translation requires the optional language helper for Radian on Apple silicon Macs. The ZIP includes the setup scripts. English playback works without the helper. The Firefox and Safari previews support English playback only.
+
 ## Install in Chrome, Dia or another compatible desktop Chromium browser
 
 1. Unzip the download and keep the Lector folder somewhere permanent.
@@ -17,6 +25,7 @@ Open [How to Do Great Work](https://www.paulgraham.com/greatwork.html) and click
 
 - The center button pauses and resumes. The side buttons skip by sentence or phrase. Drag the slider to seek by word.
 - Click the speed to cycle from 0.75× to 2×. The time remaining is an estimate based on word count.
+- Turn on **Floating menu** in reading settings to drag the title or six-dot handle. Drag near an edge to dock there. Lector remembers the position across articles. Double-click the handle to reset it, or focus it and use the arrow keys to move and Home to reset. Turn the option off to restore automatic placement.
 - **Keep reading line centered** is off by default. Turn it on in reading settings to keep the highlighted line near the middle of the visible page or reading pane. Manual scrolling briefly takes priority. At either end, Lector stops at the page boundary. Enabling centering also enables following. Turning off **Follow as I listen** turns off centering.
 - Use the sliders button to choose your narrator, turn following off, or change highlight colors. Pick one of six presets or set separate colors for **Sentence** and **Current word**. **Reset** brings back lilac. The player matches your colors as you choose them. The tints blend with the page for readability.
 - The × button stops playback and collapses the reader. It keeps your place on the page but releases prepared audio.

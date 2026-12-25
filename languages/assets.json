@@ -1,0 +1,172 @@
+{
+  "translation/README.md": [
+    "https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8/resolve/302d78f00e6fdb50a1064059df7c392b735e9d05/README.md",
+    "15da307d1705e12c9b00fdb3f0de5be250036680",
+    3435
+  ],
+  "translation/config.json": [
+    "https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8/resolve/302d78f00e6fdb50a1064059df7c392b735e9d05/config.json",
+    "338d32248dd94e6268192c8354c41c0eca5eeb62",
+    159
+  ],
+  "translation/model.bin": [
+    "https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8/resolve/302d78f00e6fdb50a1064059df7c392b735e9d05/model.bin",
+    "ed1beaf75134de7505315a5223162f56acff397eff6b50638a500d3936fe707b",
+    622595991
+  ],
+  "translation/sentencepiece.bpe.model": [
+    "https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8/resolve/302d78f00e6fdb50a1064059df7c392b735e9d05/sentencepiece.bpe.model",
+    "14bb8dfb35c0ffdea7bc01e56cea38b9e3d5efcdcb9c251d6b40538e1aab555a",
+    4852054
+  ],
+  "translation/shared_vocabulary.txt": [
+    "https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8/resolve/302d78f00e6fdb50a1064059df7c392b735e9d05/shared_vocabulary.txt",
+    "1f831354dfc504f6b866ad05aa8efd94919badf9",
+    2568098
+  ],
+  "voices/ar/MODEL_CARD": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/ar/ar_JO/kareem/medium/MODEL_CARD",
+    "3926c4c35d95388956e09282701e16697339b960",
+    426
+  ],
+  "voices/ar/voice.onnx": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx",
+    "4b8adef5312e5fce20abb2b10a2426f423b83a662e1dbb32aa12127a4af38bca",
+    63221984
+  ],
+  "voices/ar/voice.onnx.json": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx.json",
+    "dea3041c79fae06e3e539138c3d3a25c4c07d911",
+    6084
+  ],
+  "voices/de/MODEL_CARD": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/de/de_DE/thorsten/medium/MODEL_CARD",
+    "9dc1ec0047b089a8529fb9550c9dee8f7397a96f",
+    427
+  ],
+  "voices/de/voice.onnx": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx",
+    "fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f",
+    63221984
+  ],
+  "voices/de/voice.onnx.json": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx.json",
+    "b1cb33f3c82ff46c225e760037988d4133f3bfda",
+    6455
+  ],
+  "voices/es/MODEL_CARD": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/es/es_ES/davefx/medium/MODEL_CARD",
+    "bed1bd84630f673723d4b9bd4bd8b4b56729eef8",
+    418
+  ],
+  "voices/es/voice.onnx": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx",
+    "d2c9224e122321aac3c33343957fff4d0f465226cb74c66b0f520ca3f8c0dd07",
+    63221984
+  ],
+  "voices/es/voice.onnx.json": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx.json",
+    "ad50e483216781ad2393d17d941446320a8f97d4",
+    6175
+  ],
+  "voices/fa/MODEL_CARD": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/fa/fa_IR/ganji_adabi/medium/MODEL_CARD",
+    "27d0f0ede75d9cbd286d2312eff484c56a934a1b",
+    253
+  ],
+  "voices/fa/voice.onnx": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/fa/fa_IR/ganji_adabi/medium/fa_IR-ganji_adabi-medium.onnx",
+    "e9073b41ae65759dcf95778e569c8f3780406dac99549436f6ab8e7d2336ed72",
+    63516050
+  ],
+  "voices/fa/voice.onnx.json": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/fa/fa_IR/ganji_adabi/medium/fa_IR-ganji_adabi-medium.onnx.json",
+    "ad4e994392da6270334cceb8f6f9394a77577c12",
+    4964
+  ],
+  "voices/fr/MODEL_CARD": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/fr/fr_FR/siwis/medium/MODEL_CARD",
+    "5c9048221c8d5f87d4a35de97e061774bad8da9a",
+    502
+  ],
+  "voices/fr/voice.onnx": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx",
+    "b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef",
+    63221984
+  ],
+  "voices/fr/voice.onnx.json": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json",
+    "9b726f4bb4a00140ad8e3df20fe84c1adad733aa",
+    6369
+  ],
+  "mana/voice.onnx": [
+    "https://huggingface.co/MahtaFetrat/Mana-Persian-Piper/resolve/ad9dd8518bedf517bd7cbc9f63b8e5c844bf5bc0/fa_IR-mana-medium.onnx",
+    "e390c0e74ba71fd97c49ba662ee0c6e1724b462ba2d4561698af4f564840f126",
+    63531379
+  ],
+  "mana/voice.onnx.json": [
+    "https://huggingface.co/MahtaFetrat/Mana-Persian-Piper/resolve/ad9dd8518bedf517bd7cbc9f63b8e5c844bf5bc0/fa_IR-mana-medium.onnx.json",
+    "3e23b944ad349f745a05ed2657205642275d068b",
+    7088
+  ],
+  "mana/MODEL_CARD": [
+    "https://huggingface.co/MahtaFetrat/Mana-Persian-Piper/resolve/ad9dd8518bedf517bd7cbc9f63b8e5c844bf5bc0/README.md",
+    "5cce15209320add2a6a3971835fc37762492d232",
+    2844
+  ],
+  "ez/config.json": [
+    "https://huggingface.co/abreza/persian-ezafe-albert/resolve/e6614371c6cd93fca2ad2e192a978613a14d92d6/quantized/config.json",
+    "343a2af5bdb80a3697194edf35b569f8367731c7",
+    1032
+  ],
+  "ez/model_quantized.onnx": [
+    "https://huggingface.co/abreza/persian-ezafe-albert/resolve/e6614371c6cd93fca2ad2e192a978613a14d92d6/quantized/model_quantized.onnx",
+    "0c9f87e3caf44b0e9c5fb631c7ca68846cbbcf42d1892e52b299e7ea957eb0b3",
+    40132062
+  ],
+  "ez/spiece.model": [
+    "https://huggingface.co/abreza/persian-ezafe-albert/resolve/e6614371c6cd93fca2ad2e192a978613a14d92d6/quantized/spiece.model",
+    "903319b1a4a7e58e49383764d33897a7f49784510247d68438e4f3bff25b01f1",
+    857476
+  ],
+  "ez/README.md": [
+    "https://huggingface.co/abreza/persian-ezafe-albert/resolve/e6614371c6cd93fca2ad2e192a978613a14d92d6/README.md",
+    "31bbb335b9be20c80bd3c80f35f17b2fa8db11db",
+    5373
+  ],
+  "qw.gguf": [
+    "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf",
+    "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+    2740937888
+  ],
+  "align/model.onnx": [
+    "https://huggingface.co/cstr/awesome-align-onnx-int8/resolve/e803a2f501474044099b539160aaca461976ecd0/model.onnx",
+    "beb17c2e9520155f7da7bb94a1fb8e74f5e528acdbd8f4415854c99a3d84f429",
+    149709873
+  ],
+  "align/vocab.txt": [
+    "https://huggingface.co/cstr/awesome-align-onnx-int8/resolve/e803a2f501474044099b539160aaca461976ecd0/vocab.txt",
+    "e837bab60a5d204e29622d127c2dafe508aa0731",
+    995526
+  ],
+  "align/README.md": [
+    "https://huggingface.co/cstr/awesome-align-onnx-int8/resolve/e803a2f501474044099b539160aaca461976ecd0/README.md",
+    "6ee31d25ad9654e7bd94cbef7507cdba533eea44",
+    11927
+  ],
+  "gyro/voice.onnx": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/fa/fa_IR/gyro/medium/fa_IR-gyro-medium.onnx",
+    "37dfae43c82ee38ca9e6aac4ffef76a74d6b282ccbc397b27761f35d355c99ba",
+    63122309
+  ],
+  "gyro/voice.onnx.json": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/fa/fa_IR/gyro/medium/fa_IR-gyro-medium.onnx.json",
+    "ef0539656c20355fb7276a32d5e259bfe06b1970",
+    7210
+  ],
+  "gyro/MODEL_CARD": [
+    "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/fa/fa_IR/gyro/medium/MODEL_CARD",
+    "6829f10ec020f2d3eb4daa643336089d61c21501",
+    262
+  ]
+}

@@ -15,6 +15,10 @@ def build(target, dest):
         manifest.pop('cross_origin_embedder_policy')
         manifest.pop('cross_origin_opener_policy')
         manifest['permissions'].remove('offscreen')
+        manifest['permissions'].remove('nativeMessaging')
+        manifest['content_scripts'][0]['js'].remove('translation.js')
+        manifest['version']='1.5.0'
+        manifest['description']='Listen to articles with five offline AI voices. Follow each word, click to skip and resume where you left off.'
         manifest['background'] = {'scripts':['clips.js','speech.js','studio.js'], 'persistent':False}
     if target == 'firefox':
         manifest['browser_specific_settings'] = {'gecko':{

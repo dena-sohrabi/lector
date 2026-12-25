@@ -11,6 +11,9 @@ function createLectorPanel() {
   // Static template only. Site text and voice names are assigned via textContent.
   shadow.innerHTML = `
     <div id="shell" lang="en" role="region" aria-label="Lector article reader">
+      <button type="button" id="move" hidden aria-label="Move player with arrow keys. Press Home to reset." title="Drag to move · Double-click to reset">
+        ${icon('<path stroke-width="3.3" d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/>')}
+      </button>
       ${button('listen','Listen to this article', play + '<span id="label">Listen</span>' + wave)}
       <div id="card" hidden>
         <div class="top">${wave}<strong id="title"></strong>
@@ -21,8 +24,13 @@ function createLectorPanel() {
           <select id="voice"></select>
           <label class="row">Follow as I listen<input id="follow" type="checkbox" checked></label>
           <label class="row cache">Keep reading line centered<input id="centerLine" type="checkbox"></label>
+          <label class="row cache">Floating menu<input id="floating" type="checkbox"></label>
           <label class="row cache">Prepare audio on open<input id="preload" type="checkbox" checked></label>
           <label class="row cache">Save audio for faster resume<input id="quickResume" type="checkbox" checked></label>
+          <div id="translationPrefs" hidden>
+            <label class="row cache">Save translations<input id="saveTranslations" type="checkbox" checked aria-describedby="cacheNote"></label>
+            <div class="hint" id="cacheNote">Turn off to clear saved translations on this device.</div>
+          </div>
           <div class="row heading">Highlight colors<button type="button" id="resetColors">Reset</button></div>
           <div id="palette" role="group" aria-label="Highlight presets"></div>
           <div class="row pickers">
@@ -56,6 +64,14 @@ function createLectorPanel() {
     button:hover{background:var(--active)}
     button:active{transform:scale(.94)}
     :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+    #move{color:var(--ink);width:32px;height:40px;align-self:center;border-radius:16px;background:white;box-shadow:0 2px 10px #24143020}
+    .floating #move,.floating #title{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+    .floating:has(#card:not([hidden])) #move{position:absolute;z-index:1;left:11px;top:15px;height:28px;box-shadow:none;background:transparent;border-radius:9px}
+    .floating:has(#card:not([hidden])) #move:hover,.floating #move:hover{background:var(--active)}
+    .floating .top>.wave{visibility:hidden}
+    .moving #move,.moving #title{cursor:grabbing}
+    .moving #move{transform:none}
+    .moving #card{box-shadow:0 10px 32px #24143029,0 2px 6px #24143015}
     #listen,#card{box-shadow:0 6px 24px #19112c21,0 1px 5px #19112c15}
     #listen,#toggle{background:var(--deep);color:white}
     #listen:hover,#toggle:hover{background:var(--hover)}
@@ -81,7 +97,7 @@ function createLectorPanel() {
     @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
     #card{background:linear-gradient(165deg,var(--wash),white 65%);border:1px solid var(--track);max-width:calc(100vw - 32px);width:326px;border-radius:22px;padding:14px 18px 17px;max-height:88vh;overflow:auto}
     .row,.top{display:flex;align-items:center;justify-content:space-between}
-    .top{gap:10px;margin-bottom:5px}
+    .top{gap:10px;margin-bottom:5px;user-select:none;-webkit-user-select:none}
     strong{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600;letter-spacing:-.2px}
     #close{width:27px;height:27px;color:#766f84;margin-right:-5px}
     #close svg{width:17px}
@@ -126,4 +142,100 @@ function createLectorPanel() {
   const ui = {host, play, pause};
   for (const el of shadow.querySelectorAll('[id]')) ui[el.id] = el;
   return ui;
+}
+
+// Store fractions of available travel. The same anchor works for Listen, the
+// expanded card and the taller settings view, even after a window resize.
+function createLectorPlacement(ui, save, fit) {
+  const {host,shell,move,title}=ui;
+  const edge=12;
+  let enabled=false, point=[1,1], drag;
+  const clamp=v=>Math.max(0,Math.min(1,v));
+  const style=(key,value)=>host.style.setProperty(key,value,'important');
+  function travel() {
+    return [Math.max(0,document.documentElement.clientWidth-host.offsetWidth-edge*2),
+            Math.max(0,innerHeight-host.offsetHeight-edge*2)];
+  }
+  function place(pos=point) {
+    if(!enabled) return;
+    const [w,h]=travel();
+    style('right',(edge+Math.round((1-pos[0])*w))+'px');
+    style('bottom',(edge+Math.round((1-pos[1])*h))+'px');
+    fit();
+  }
+  function commit(pos) {
+    point=pos;
+    place();
+    save(point);
+  }
+  function finish(keep) {
+    if(!drag) return;
+    const {id,element,next}=drag;
+    drag=null;
+    shell.classList.remove('moving');
+    if(element.hasPointerCapture(id)) element.releasePointerCapture(id);
+    if(keep && next) commit(next);
+    else place();
+  }
+  function refresh() { place(drag?.next || point); }
+  const resize=new ResizeObserver(refresh);
+  function update(active,saved) {
+    if(drag && enabled===active) return;
+    if(drag) finish(false);
+    point=Array.isArray(saved) && saved.length===2 && saved.every(Number.isFinite) ? saved.map(clamp) : [1,1];
+    if(enabled===active) return refresh();
+    enabled=active;
+    ui.floating.checked=enabled;
+    move.hidden=!enabled;
+    shell.classList.toggle('floating',enabled);
+    if(enabled) {
+      style('top','auto');
+      style('width','max-content');
+      resize.observe(host);
+      window.addEventListener('resize',refresh);
+      place();
+    } else {
+      resize.disconnect();
+      window.removeEventListener('resize',refresh);
+      host.style.removeProperty('width');
+      style('right','clamp(12px,2vw,28px)');
+      style('bottom','clamp(14px,3vh,28px)');
+      fit();
+    }
+  }
+  for(const element of [move,title]) {
+    element.onpointerdown=e=>{
+      if(!enabled || drag || !e.isPrimary || e.button!==0) return;
+      e.preventDefault();
+      move.focus({preventScroll:true});
+      const rect=host.getBoundingClientRect();
+      drag={element,id:e.pointerId,x:e.clientX-rect.left,y:e.clientY-rect.top};
+      element.setPointerCapture(e.pointerId);
+      shell.classList.add('moving');
+    };
+    element.onpointermove=e=>{
+      if(e.pointerId!==drag?.id) return;
+      const [w,h]=travel();
+      const snap=(n,max,old)=>!max ? old : n<10 ? 0 : n>max-10 ? 1 : n/max;
+      drag.next=[snap(e.clientX-drag.x-edge,w,point[0]),snap(e.clientY-drag.y-edge,h,point[1])];
+      place(drag.next);
+    };
+    element.onpointerup=e=>{if(e.pointerId===drag?.id) finish(true)};
+    element.onpointercancel=element.onlostpointercapture=e=>{if(e.pointerId===drag?.id) finish(false)};
+  }
+  move.onkeydown=e=>{
+    if(!enabled || drag) return;
+    const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(!delta && e.key!=='Home') return;
+    e.preventDefault();
+    e.stopPropagation();
+    const span=travel();
+    commit(delta ? point.map((v,i)=>span[i]?clamp(v+delta[i]*(e.shiftKey?50:10)/span[i]):v) : [1,1]);
+  };
+  move.ondblclick=()=>commit([1,1]);
+  move.onclick=e=>{if(e.detail===0) commit([1,1])};
+  return {update,refresh,
+    cancel(){if(!drag)return false;finish(false);return true},
+    destroy(){finish(false);resize.disconnect();window.removeEventListener('resize',refresh)}
+  };
 }

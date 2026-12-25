@@ -53,6 +53,30 @@ const LectorArticle = (() => {
     return best || (force && (document.querySelector('main') || document.body));
   }
 
+  // Keep the original token numbers for speech timestamps and bookmarks.
+  // A phrase is one painted range even across an inline element or line wrap.
+  const particles = [
+    [/^(?:go|goes|going|went|gone|come|comes|came|coming)$/, /^(?:on|out|back|in|up|over|through|away|off|down|along|across|around)$/],
+    [/^(?:carry|carries|carried|carrying|keep|keeps|keeping|kept|move|moves|moved|moving|hold|holds|holding|held|hang|hangs|hanging|hung)$/, /^on$/],
+    [/^(?:take|takes|taking|took|taken|put|puts|putting|turn|turns|turning|turned|get|gets|got|gotten|getting)$/, /^(?:on|off|up|down|out|over|back|away)$/],
+    [/^(?:give|gives|giving|gave|given|look|looks|looking|looked|pick|picks|picking|picked|set|sets|setting|bring|brings|bringing|brought)$/, /^(?:up|out)$/],
+    [/^(?:find|finds|finding|found|work|works|worked|working|figure|figures|figuring|figured|run|runs|ran|running|point|points|pointed|pointing)$/, /^out$/]
+  ];
+  function phraseRanges(text,tokens) {
+    const ranges=[];
+    for(let i=0;i<tokens.length-1;i++) {
+      const [a,b]=tokens[i], [c,d]=tokens[i+1];
+      if(!/^\s+$/.test(text.slice(b,c))) continue;
+      const verb=text.slice(a,b).toLowerCase();
+      const next=text.slice(c,d).toLowerCase().replace(/[^a-z]+$/,'');
+      if(particles.some(([v,particle])=>v.test(verb) && particle.test(next))) {
+        ranges[i]=ranges[i+1]=[i,i+1];
+        i++;
+      }
+    }
+    return ranges;
+  }
+
   function build(root, limitChunks = Infinity) {
     const lang = root.closest('[lang]')?.lang || (pg ? 'en-US' : navigator.language);
     let locale;
@@ -69,31 +93,39 @@ const LectorArticle = (() => {
           if (chunks.length >= limitChunks) break;
           let start = index + segment.length - segment.trimStart().length;
           const limit = index + segment.trimEnd().length;
-          while (start < limit && chunks.length < limitChunks) {
-            let end = limit;
-            if (end - start > 185) {
-              const span=raw.slice(start,start+168);
-              const phrase=Math.max(...[', ', '; ', ': ', ' — '].map(x=>span.lastIndexOf(x)));
-              const gap = span.lastIndexOf(' ');
-              end = start + (phrase>65 ? phrase+1 : gap>90 ? gap : 168);
-              if (/[\uDC00-\uDFFF]/.test(raw[end])) end--;
+          const text = raw.slice(start, limit);
+          const tokens = [];
+          for (const w of words.segment(text)) {
+            if (!w.isWordLike) continue;
+            // Keep speech offsets and bookmark numbering tied to words.
+            // Extend only their painted and clickable ends, even across inline tags.
+            const endOfWord = w.index + w.segment.length;
+            const trailing = text.slice(endOfWord).match(/^[.,!?;:…。，、！？：；؟،؛۔‽‼⁇⁈⁉"'’”»›\p{Pe}\p{Pf}]+/u);
+            tokens.push([w.index, endOfWord + (trailing?.[0].length || 0)]);
+          }
+          const phrases=phraseRanges(text,tokens);
+          // Keep normal sentences intact. Only split unusually long ones at
+          // word boundaries, never on a comma alone or inside a verb pair.
+          const sentenceFirst=chunks.length;
+          for(let first=0;first<tokens.length && chunks.length<limitChunks;) {
+            const from=first ? tokens[first][0] : 0;
+            let next=tokens.length;
+            if(text.length-from>400) {
+              next=first+1;
+              while(next<tokens.length && tokens[next][1]-from<=360) next++;
+              if(phrases[next]?.[0]===next-1) next=next>first+1 ? next-1 : next+1;
             }
-            const text = raw.slice(start, end);
-            const tokens = [];
-            for (const w of words.segment(text)) {
-              if (!w.isWordLike) continue;
-              // Keep speech offsets and bookmark numbering tied to words.
-              // Extend only their painted and clickable ends, even across inline tags.
-              const endOfWord = w.index + w.segment.length;
-              const trailing = text.slice(endOfWord).match(/^[.,!?;:…。，、！？：；؟،؛۔‽‼⁇⁈⁉"'’”»›\p{Pe}\p{Pf}]+/u);
-              tokens.push([w.index, endOfWord + (trailing?.[0].length || 0)]);
-            }
-            if (tokens.length) {
-              chunks.push({parts, start, text, tokens, before:count});
-              count += tokens.length;
-            }
-            start = end;
-            while (start < limit && /\s/.test(raw[start])) start++;
+            const end=next===tokens.length ? text.length : tokens[next][0];
+            const local=tokens.slice(first,next).map(([a,b])=>[a-from,b-from]);
+            const groups=phrases.slice(first,next).map(([a,b])=>[a-first,b-first]);
+            chunks.push({parts,start:start+from,text:text.slice(from,end).trimEnd(),
+                         tokens:local,groups,before:count,sentenceStart:index});
+            count+=local.length;
+            first=next;
+          }
+          for(let i=sentenceFirst;i<chunks.length;i++) {
+            chunks[i].sentenceFirst=sentenceFirst;
+            chunks[i].sentenceLast=chunks.length-1;
           }
         }
         for (const part of parts) positions.set(part.node, {base:part.base, first, last:chunks.length});
@@ -133,6 +165,10 @@ const LectorArticle = (() => {
       r.setEnd(right.node, b - right.base);
       return r;
     }
+    function sentenceRange(chunk) {
+      const first=chunks[chunk.sentenceFirst],last=chunks[chunk.sentenceLast];
+      return range(first,0,last.start+last.text.length-first.start);
+    }
     function hit(x, y) {
       const point = document.caretPositionFromPoint?.(x, y);
       const caret = point ? {startContainer:point.offsetNode,startOffset:point.offset}
@@ -153,7 +189,7 @@ const LectorArticle = (() => {
           return [i, j];
       }
     }
-    return {chunks, count, range, hit, locale, root};
+    return {chunks, count, range, sentenceRange, hit, locale, root};
   }
   return {findRoot, build};
 })();

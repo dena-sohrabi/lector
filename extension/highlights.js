@@ -73,7 +73,7 @@ function createLectorInk() {
     const dark=rgb[0]*.21+rgb[1]*.72+rgb[2]*.07 > 155;
     const origin=layer.getBoundingClientRect();
     const rows=lines(passage,origin), words=lines(activeWord,origin);
-    const changed = previousWord && (previousWord.startContainer!==activeWord.startContainer ||
+    const changed = activeWord && previousWord && (previousWord.startContainer!==activeWord.startContainer ||
       previousWord.startOffset!==activeWord.startOffset);
     previousWord = activeWord;
     const signature=JSON.stringify([rows,words,colors,dark,style.lineHeight]);

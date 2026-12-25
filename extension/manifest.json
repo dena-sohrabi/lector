@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Lector – Read Articles Aloud",
-  "description": "Listen to articles with five offline AI voices. Follow each word, click to skip and resume where you left off.",
-  "version": "1.5.0",
+  "description": "Listen in English with word highlighting in the article and sentence highlighting in the translation. Runs locally.",
+  "version": "1.6.5",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "icons/16.png",
@@ -15,7 +15,8 @@
   },
   "permissions": [
     "storage",
-    "offscreen"
+    "offscreen",
+    "nativeMessaging"
   ],
   "background": {
     "service_worker": "speech.js"
@@ -31,6 +32,7 @@
         "highlights.js",
         "panel.js",
         "position.js",
+        "translation.js",
         "player.js"
       ],
       "run_at": "document_idle"

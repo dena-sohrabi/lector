@@ -121,35 +121,36 @@ function render() {
   }
   generate(voice,lines[ready],rate,null);
 }
+function generated(worker,data) {
+  if(worker!==engine || pending!==data.key) return;
+  clearTimeout(watchdog);
+  const destination=producingPreview;
+  pending=producingPreview=null;
+  if (destination) {
+    if (data.error) discardPreview();
+    else if (preview===destination) destination.clips.set(data.key,
+      {blob:wav(data.audio,data.rate),duration:data.audio.length/(data.rate||24000),times:data.times,speed:data.speed});
+    return render();
+  }
+  if(data.error) {
+    if(current?.key===data.key) return fail(data.error);
+    if(current && !audio && cache.has(current.key)) play(current,cache.get(current.key));
+    return;
+  }
+  cache.set(data.key,{blob:wav(data.audio,data.rate),duration:data.audio.length/(data.rate||24000),times:data.times,speed:data.speed});
+  const target = current || suspended;
+  if (target?.article && target.lines.some(t=>keyOf(target.voice,t)===data.key))
+    LectorClips.put(target.article,data.key,cache.get(data.key)).catch(()=>{});
+  trim(target);
+  render();
+}
 function generate(voice,text,rate,opening) {
   const key=keyOf(voice,text);
   producingPreview=opening;
   if (!engine) {
     const worker=engine=new Worker('ai/engine.mjs',{type:'module'});
     worker.onerror=e=>{if(worker===engine) fail(e.message)};
-    worker.onmessage=({data})=>{
-      if(worker!==engine || pending!==data.key) return;
-      clearTimeout(watchdog);
-      const destination=producingPreview;
-      pending=producingPreview=null;
-      if (destination) {
-        if (data.error) discardPreview();
-        else if (preview===destination) destination.clips.set(data.key,
-          {blob:wav(data.audio),duration:data.audio.length/24000,times:data.times,speed:data.speed});
-        return render();
-      }
-      if(data.error) {
-        if(current?.key===data.key) return fail(data.error);
-        if(current && !audio && cache.has(current.key)) play(current,cache.get(current.key));
-        return;
-      }
-      cache.set(data.key,{blob:wav(data.audio),duration:data.audio.length/24000,times:data.times,speed:data.speed});
-      const target = current || suspended;
-      if (target?.article && target.lines.some(t=>keyOf(target.voice,t)===data.key))
-        LectorClips.put(target.article,data.key,cache.get(data.key)).catch(()=>{});
-      trim(target);
-      render();
-    };
+    worker.onmessage=({data})=>generated(worker,data);
   }
   pending=key;
   watchdog=setTimeout(()=>fail('The local voice timed out'),60000);
@@ -165,7 +166,7 @@ function trim(job) {
     if(cache.size<=47) break;
   }
 }
-function wav(samples) {
+function wav(samples,rate=24000) {
   const size=samples.length*2;
   const data=new ArrayBuffer(44+size);
   const view=new DataView(data);
@@ -173,7 +174,7 @@ function wav(samples) {
   const u32=(i,x)=>view.setUint32(i,x,true);
   const u16=(i,x)=>view.setUint16(i,x,true);
   tag(0,'RIFF'); u32(4,size+36); tag(8,'WAVEfmt '); u32(16,16);
-  u16(20,1); u16(22,1); u32(24,24000); u32(28,48000); u16(32,2); u16(34,16);
+  u16(20,1); u16(22,1); u32(24,rate); u32(28,rate*2); u16(32,2); u16(34,16);
   tag(36,'data'); u32(40,size);
   const pcm=new Int16Array(data,44);
   for(let i=0;i<samples.length;i++) pcm[i]=Math.round(32767*Math.max(-1,Math.min(1,samples[i])));

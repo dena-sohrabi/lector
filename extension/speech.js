@@ -1,4 +1,4 @@
-if (typeof importScripts==='function') importScripts('clips.js');
+if (typeof importScripts==='function') { importScripts('clips.js'); importScripts('languages.js'); }
 const api=globalThis.browser ?? chrome;
 const localStudio=typeof document!=='undefined';
 const ownerOf=(sender,msg)=>sender.documentId ?? (sender.tab.id+'/'+msg.pageId);
